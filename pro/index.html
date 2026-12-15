@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Member PRO - UMTacademy</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<main class="lebar">
+  <h1>Member PRO</h1>
+  <p id="pesan" role="status">Memuat…</p>
+  <div id="daftar-materi"></div>
+  <iframe id="layar" title="Materi" sandbox="allow-scripts" hidden></iframe>
+  <button id="keluar" type="button">Keluar</button>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="../assets/config.js"></script>
+<script>
+// Pembatasan akses yang sebenarnya ada di aturan database (supabase.sql), bukan di skrip ini.
+async function mulai() {
+  const { data: { user } } = await db.auth.getUser();
+  if (!user) return location.replace('../masuk/');
+
+  const { data: anggota, error } = await db.from('members').select('nama, aktif_sampai').eq('id', user.id).maybeSingle();
+  if (error) return pesan('Gagal memuat data: ' + error.message);
+  if (!anggota?.aktif_sampai || new Date(anggota.aktif_sampai) <= new Date()) {
+    return pesan('Akun Anda belum aktif sebagai member PRO.');
+  }
+
+  const bucket = db.storage.from('materi-pro');
+  const { data: berkas, error: gagal } = await bucket.list('', { sortBy: { column: 'name', order: 'asc' } });
+  if (gagal) return pesan('Gagal memuat materi: ' + gagal.message);
+  const materi = berkas.filter((f) => f.name.endsWith('.html'));
+  pesan(materi.length ? 'Halo, ' + (anggota.nama || user.email) + '. Pilih materi:' : 'Belum ada materi.', true);
+
+  for (const f of materi) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = f.name.replace(/\.html$/, '');
+    b.onclick = async () => {
+      const { data, error } = await bucket.download(f.name);
+      if (error) return pesan('Gagal membuka: ' + error.message);
+      $('#layar').srcdoc = await data.text();
+      $('#layar').hidden = false;
+    };
+    $('#daftar-materi').append(b);
+  }
+}
+$('#keluar').onclick = async () => { await db.auth.signOut(); location.href = '../masuk/'; };
+mulai();
+</script>
+</body></html>

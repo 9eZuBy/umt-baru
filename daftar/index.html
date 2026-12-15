@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daftar - UMTacademy</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<main><form class="kartu">
+  <h1>Daftar</h1>
+  <label for="nama">Nama lengkap</label><input id="nama" required autocomplete="name">
+  <label for="email">Email</label><input id="email" type="email" required autocomplete="email">
+  <label for="sandi">Password (min. 8 karakter)</label><input id="sandi" type="password" minlength="8" required autocomplete="new-password">
+  <button>Daftar</button>
+  <p id="pesan" role="status"></p>
+  <p>Sudah punya akun? <a href="../masuk/">Masuk</a></p>
+</form></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="../assets/config.js"></script>
+<script>
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const tombol = $('button'); tombol.disabled = true;
+  const { error } = await db.auth.signUp({
+    email: $('#email').value,
+    password: $('#sandi').value,
+    options: { data: { nama: $('#nama').value } },
+  });
+  tombol.disabled = false;
+  if (error) return pesan('Gagal: ' + error.message);
+  pesan('Pendaftaran berhasil. Akses PRO aktif setelah pembayaran diverifikasi.', true);
+  e.target.reset();
+});
+</script>
+</body></html>
