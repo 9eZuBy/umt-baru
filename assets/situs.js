@@ -2,7 +2,7 @@
 const SITUS = {
   nama: 'UMT Academy',
   videoPerkenalan: 'AiBmbdDu6yw', // ID video YouTube (Unlisted) untuk beranda
-  whatsapp: '6282189524610',      // format internasional tanpa + dan spasi
+  whatsapp: '6285961160545',      // format internasional tanpa + dan spasi
   email: 'umt.math.6174@gmail.com',
   instagram: 'https://instagram.com/umt.6174',
   youtube: 'https://youtube.com/@umt6174',
