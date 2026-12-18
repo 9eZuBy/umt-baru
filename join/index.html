@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Beli Akses - UMT Academy</title>
+<link rel="stylesheet" href="../assets/style.css"></head><body>
+<main class="wrap" style="max-width:760px;padding:32px 0 64px">
+ <div class="langkah-atas"><span id="s1" class="on">1. Pilih paket</span><span id="s2">2. Akun</span><span id="s3">3. Bayar &amp; konfirmasi</span></div>
+
+ <div id="form">
+  <h2>Pilih paket akses</h2>
+  <div class="grid g3" id="daftarPaket" style="margin:18px 0"></div>
+  <div id="kotakAkun" class="kotak" hidden>
+   <h3 id="judulAkun" style="margin-bottom:12px">Buat akunmu</h3>
+   <form class="form" id="f">
+    <label class="f" id="bNama">Nama lengkap<input type="text" id="nama" autocomplete="name"></label>
+    <label class="f">Email<input type="email" id="email" required autocomplete="email"></label>
+    <label class="f">Kata sandi (min. 6 karakter)<input type="password" id="kata" required minlength="6" autocomplete="new-password"></label>
+    <p class="redup" style="font-size:.85rem">Sudah punya akun? <a id="keLogin" href="../login/?next=join">Masuk dulu</a>.</p>
+    <p id="pesan" role="status"></p>
+    <button class="btn emas penuh" id="kirim">Buat akun &amp; pesanan</button>
+   </form>
+  </div>
+  <div id="kotakLanjut" class="kotak" hidden>
+   <p id="halo" style="margin-bottom:12px"></p>
+   <p id="pesan3" role="status"></p>
+   <button class="btn emas penuh" id="lanjut">Buat pesanan</button>
+  </div>
+ </div>
+
+ <div id="hasil" class="kotak" hidden>
+  <h2>Pesanan dibuat 🎉</h2>
+  <p class="redup" style="margin:6px 0 16px">Simpan kode ini. Kamu juga bisa melihatnya lagi di Dashboard → Akun.</p>
+  <div class="kode" id="kode"></div>
+  <div style="margin-top:16px">
+   <div class="baris"><span class="redup">Paket</span><b id="rPaket"></b></div>
+   <div class="baris"><span class="redup">Total bayar</span><b id="rTotal" class="emas"></b></div>
+  </div>
+  <div class="info-bayar" id="rBayar"></div>
+  <p class="redup" style="font-size:.9rem">Setelah transfer, kirim bukti pembayaran dan kode pesanan ke WhatsApp. Akses aktif <span id="rWaktu"></span>.</p>
+  <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><a class="btn emas" id="wa" target="_blank" rel="noopener">Konfirmasi via WhatsApp</a><a class="btn garis" href="../dashboard/#akun">Ke dashboard</a></div>
+ </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="../assets/config.js"></script><script src="../assets/situs.js"></script><script src="../assets/app.js"></script>
+<script>
+document.body.prepend(h('header',{class:'atas'},h('div',{class:'wrap'},h('a',{class:'logo',href:'../'},'UMT',h('b',{},'academy')),h('nav',{class:'menu'},h('a',{href:'../'},'← Beranda')))));
+let paket=null, user=null, daftar=[];
+const pilihKode=param('paket');
+function langkah(n){['s1','s2','s3'].forEach((id,i)=>$('#'+id).classList.toggle('on',i+1===n));}
+function gambarPaket(){
+  const w=$('#daftarPaket'); w.replaceChildren();
+  daftar.forEach(p=>{
+    const k=h('label',{class:'kartu paket pilih'+(paket&&paket.kode===p.kode?' terpilih':'')},
+      p.unggulan?h('span',{class:'tag'},'Paling dipilih'):null,
+      h('input',{type:'radio',name:'paket',value:p.kode}),
+      h('h3',{},p.nama), h('div',{class:'harga'},rupiah(p.harga)), h('div',{class:'per'},'≈ '+perBulan(p)+' / bulan'));
+    k.querySelector('input').addEventListener('change',()=>{paket=p;gambarPaket();tampilAkun();});
+    w.append(k);
+  });
+}
+function tampilAkun(){
+  if(!paket) return;
+  langkah(user?3:2);
+  $('#kotakAkun').hidden=!!user; $('#kotakLanjut').hidden=!user;
+  if(user) $('#halo').textContent='Masuk sebagai '+user.email+'. Paket: '+paket.nama+' ('+rupiah(paket.harga)+').';
+}
+async function buatPesanan(){
+  const {data,error}=await db.rpc('buat_pesanan',{p_paket:paket.kode});
+  if(error) throw error;
+  $('#form').hidden=true; $('#hasil').hidden=false; langkah(3);
+  const p=daftar.find(x=>x.kode===data.paket)||paket;
+  $('#kode').textContent=data.kode; $('#rPaket').textContent=p.nama; $('#rTotal').textContent=rupiah(data.harga);
+  $('#rBayar').textContent=SITUS.infoBayar; $('#rWaktu').textContent=SITUS.waktuAktivasi;
+  $('#wa').href='https://wa.me/'+SITUS.whatsapp+'?text='+encodeURIComponent('Halo UMT Academy, saya konfirmasi pembayaran.\nKode pesanan: '+data.kode+'\nPaket: '+p.nama+'\nTotal: '+rupiah(data.harga)+'\nEmail akun: '+(user?user.email:''));
+  scrollTo(0,0);
+}
+$('#lanjut').onclick=async()=>{ const b=$('#lanjut'); b.disabled=true; $('#pesan3').textContent='';
+  try{await buatPesanan();}catch(e){$('#pesan3').textContent=pesanError(e);$('#pesan3').className='err';} b.disabled=false; };
+$('#f').onsubmit=async(e)=>{e.preventDefault();
+  if(!paket){pesan('Pilih paket dulu.');return;}
+  const b=$('#kirim'); b.disabled=true; pesan('');
+  try{
+    const {data,error}=await db.auth.signUp({email:$('#email').value.trim(),password:$('#kata').value,options:{data:{nama:$('#nama').value.trim()}}});
+    if(error) throw error;
+    if(!data.session){ pesan('Akun dibuat. Cek emailmu untuk konfirmasi, lalu masuk dan lanjutkan pembelian.',true); b.disabled=false; return; }
+    user=data.user; await buatPesanan();
+  }catch(err){pesan(pesanError(err));}
+  b.disabled=false;
+};
+(async()=>{
+  [daftar,user]=await Promise.all([muatPaket(),db.auth.getUser().then(r=>r.data.user).catch(()=>null)]);
+  paket=daftar.find(p=>p.kode===pilihKode)||null;
+  gambarPaket(); tampilAkun();
+})();
+</script></body></html>

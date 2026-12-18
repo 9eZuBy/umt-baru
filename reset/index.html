@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atur Ulang Kata Sandi - UMT Academy</title><meta name="description" content="Belajar matematika sampai paham: materi, video, dan latihan soal dengan pembahasan. Beli akses sesuai kebutuhan.">
+<link rel="stylesheet" href="../assets/style.css"></head><body>
+<main class="sempit"><div class="kotak">
+ <h2>Kata sandi baru</h2><p class="redup" id="sub" style="margin-bottom:18px">Memeriksa tautan…</p>
+ <form class="form" id="f" hidden>
+  <label class="f">Kata sandi baru<input type="password" id="kata" required minlength="6" autocomplete="new-password"></label>
+  <p id="pesan" role="status"></p>
+  <button class="btn penuh" id="kirim">Simpan</button>
+ </form>
+ <p id="pesan2" class="err"></p>
+ <p style="margin-top:16px;font-size:.88rem"><a href="../login/">Kembali ke halaman masuk</a></p>
+</div></main>
+<div id="footer"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="../assets/config.js"></script><script src="../assets/situs.js"></script><script src="../assets/app.js"></script>
+<script>
+pasangKerangka('../');
+let siap=false;
+function tampil(){ siap=true; $('#f').hidden=false; $('#sub').textContent='Masukkan kata sandi baru untuk akunmu.'; }
+db.auth.onAuthStateChange((ev)=>{ if(ev==='PASSWORD_RECOVERY') tampil(); });
+setTimeout(async()=>{ if(!siap){ const {data}=await db.auth.getSession();
+  if(data.session) tampil(); else { $('#sub').textContent=''; $('#pesan2').textContent='Tautan tidak valid atau sudah kedaluwarsa. Minta tautan baru dari halaman masuk.'; } } },1200);
+$('#f').onsubmit=async(e)=>{e.preventDefault();
+  const b=$('#kirim'); b.disabled=true;
+  const {error}=await db.auth.updateUser({password:$('#kata').value});
+  if(error){ pesan(pesanError(error)); b.disabled=false; return; }
+  pesan('Kata sandi diperbarui. Mengalihkan…',true);
+  setTimeout(()=>location.href='../dashboard/',1200);
+};
+</script></body></html>

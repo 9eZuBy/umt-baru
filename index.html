@@ -1,15 +1,83 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Beranda - UMTacademy</title>
-<link rel="stylesheet" href="assets/style.css">
-</head>
-<body>
-<main><div class="kartu">
-  <h1>UMTacademy</h1>
-  <p>Versi uji sederhana.</p>
-  <p><a href="daftar/">Daftar</a> · <a href="masuk/">Masuk</a> · <a href="pro/">Halaman PRO</a></p>
-</div></main>
-</body></html>
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UMT Academy - Belajar Matematika Sampai Paham</title><meta name="description" content="Belajar matematika sampai paham: materi, video, dan latihan soal dengan pembahasan. Beli akses sesuai kebutuhan.">
+<link rel="stylesheet" href="assets/style.css"></head><body>
+<main>
+<section class="hero"><div class="wrap">
+ <div>
+  <span class="lencana">Materi · Video · Latihan soal</span>
+  <h1>Belajar Matematika Sampai <span class="emas">Paham</span>, Bukan Hafal.</h1>
+  <p class="lead">Materi tersusun, video penjelasan, dan latihan soal dengan pembahasan lengkap. Beli akses sesuai waktu belajarmu, mulai dari 1 bulan.</p>
+  <div class="aksi"><a class="btn emas" href="join/">Beli akses sekarang</a><a class="btn garis" href="contoh/">Coba materi gratis</a></div>
+ </div>
+ <div class="video" id="vid"></div>
+</div></section>
+
+<section class="bag alt" id="fitur"><div class="wrap">
+ <div class="kepala-bag"><h2>Yang kamu dapatkan</h2><p class="redup">Semua dalam satu akun, bisa dibuka dari HP maupun laptop.</p></div>
+ <div class="grid g3">
+  <div class="kartu"><div class="ik ikon">📘</div><h3>Materi terstruktur</h3><p>Dibahas runtut dari konsep dasar, lengkap dengan contoh soal.</p></div>
+  <div class="kartu"><div class="ikon">🎬</div><h3>Video pembelajaran</h3><p>Penjelasan langkah demi langkah yang bisa diputar ulang kapan saja.</p></div>
+  <div class="kartu"><div class="ikon">✍️</div><h3>Latihan soal</h3><p>Jawab langsung, hasil diperiksa otomatis dan disertai pembahasan.</p></div>
+  <div class="kartu"><div class="ikon">📚</div><h3>E-book</h3><p>Ringkasan rumus dan bahan bacaan tambahan.</p></div>
+  <div class="kartu"><div class="ikon">📈</div><h3>Progres tersimpan</h3><p>Lihat materi yang sudah selesai dan lanjutkan dari terakhir kamu belajar.</p></div>
+  <div class="kartu"><div class="ikon">⏱️</div><h3>Akses sesuai kebutuhan</h3><p>Pilih paket 1, 3, atau 12 bulan. Tanpa langganan otomatis.</p></div>
+ </div>
+</div></section>
+
+<section class="bag"><div class="wrap">
+ <div class="kepala-bag"><h2>Cara belajarnya</h2></div>
+ <div class="grid g3 langkah">
+  <div class="kartu"><h3>Pilih paket</h3><p>Tentukan durasi akses yang sesuai.</p></div>
+  <div class="kartu"><h3>Bayar &amp; konfirmasi</h3><p>Transfer sesuai total, lalu kirim bukti lewat WhatsApp.</p></div>
+  <div class="kartu"><h3>Mulai belajar</h3><p>Akses aktif di akunmu, masuk ke dashboard dan belajar.</p></div>
+ </div>
+</div></section>
+
+<section class="bag alt"><div class="wrap">
+ <div class="kepala-bag"><h2>Intip dulu sebelum beli</h2><p class="redup">Satu materi contoh bisa dibuka tanpa akun.</p></div>
+ <div class="grid g2">
+  <div class="kartu"><h3>Contoh materi: Persamaan Kuadrat</h3><p>Rumus, langkah penyelesaian, dan contoh soal bergaya seperti di dalam dashboard.</p><br><a class="btn kecil" href="contoh/">Buka materi contoh</a></div>
+  <div class="kartu"><h3>Contoh latihan soal</h3><p>Setiap soal diperiksa otomatis dan disertai pembahasan setelah kamu menjawab. Tersedia di dalam dashboard.</p></div>
+ </div>
+</div></section>
+
+<section class="bag" id="paket"><div class="wrap">
+ <div class="kepala-bag tengah"><h2>Pilih paket akses</h2><p class="redup">Sekali bayar untuk durasi yang dipilih. Tidak diperpanjang otomatis.</p></div>
+ <div class="grid g3" id="daftarPaket"></div>
+</div></section>
+
+<section class="bag alt"><div class="wrap">
+ <div class="kepala-bag"><h2>Pembayaran &amp; aktivasi</h2></div>
+ <div class="kartu"><p style="color:var(--teks)">Setelah memilih paket, kamu mendapat <b>kode pesanan</b> dan informasi pembayaran. Kirim bukti transfer beserta kode itu lewat WhatsApp, lalu akses diaktifkan <span id="waktuAkt"></span>.</p></div>
+</div></section>
+
+<section class="bag" id="faq"><div class="wrap">
+ <div class="kepala-bag"><h2>Pertanyaan umum</h2></div>
+ <details><summary>Apakah ini langganan otomatis?</summary><p>Tidak. Akses berlaku selama durasi paket, lalu berakhir. Kamu bebas memperpanjang kalau mau.</p></details>
+ <details><summary>Kapan akses saya aktif?</summary><p>Setelah pembayaran diverifikasi, <span class="aktif2"></span>. Kamu akan melihat status akunmu berubah di dashboard.</p></details>
+ <details><summary>Bagaimana jika masa akses habis?</summary><p>Data progresmu tetap tersimpan. Beli paket lagi dan lanjutkan dari terakhir belajar.</p></details>
+ <details><summary>Bisa dibuka di HP?</summary><p>Bisa. Tampilan menyesuaikan HP, tablet, dan laptop.</p></details>
+ <details><summary>Ada pertanyaan lain?</summary><p>Hubungi kami lewat WhatsApp atau email di bagian bawah halaman.</p></details>
+</div></section>
+</main>
+<div id="footer"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="assets/config.js"></script><script src="assets/situs.js"></script><script src="assets/app.js"></script>
+<script>
+pasangKerangka('');
+tandaiAuth();
+$('#vid').append(h('iframe',{src:'https://www.youtube-nocookie.com/embed/'+SITUS.videoPerkenalan,title:'Video perkenalan',loading:'lazy',allowfullscreen:true,allow:'accelerometer;encrypted-media;picture-in-picture'}));
+$('#waktuAkt').textContent=SITUS.waktuAktivasi;
+document.querySelector('.aktif2').textContent=SITUS.waktuAktivasi;
+muatPaket().then(list=>{
+  const w=$('#daftarPaket');
+  list.forEach(p=>w.append(h('div',{class:'kartu paket'+(p.unggulan?' unggulan':'')},
+    p.unggulan?h('span',{class:'tag'},'Paling dipilih'):null,
+    h('h3',{},p.nama),
+    h('div',{class:'harga'},rupiah(p.harga)),
+    h('div',{class:'per'},'≈ '+perBulan(p)+' / bulan'),
+    h('ul',{},['Semua materi & video','Latihan soal + pembahasan','Progres belajar tersimpan'].map(t=>h('li',{},t))),
+    h('a',{class:'btn'+(p.unggulan?' emas':''),href:'join/?paket='+encodeURIComponent(p.kode)},'Pilih paket'))));
+});
+</script></body></html>

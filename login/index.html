@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Masuk - UMT Academy</title><meta name="description" content="Belajar matematika sampai paham: materi, video, dan latihan soal dengan pembahasan. Beli akses sesuai kebutuhan.">
+<link rel="stylesheet" href="../assets/style.css"></head><body>
+<main class="sempit"><div class="kotak">
+ <h2 id="judul">Masuk</h2><p class="redup" id="sub" style="margin-bottom:18px">Lanjutkan belajarmu.</p>
+ <form class="form" id="f">
+  <label class="f">Email<input type="email" id="email" required autocomplete="email"></label>
+  <label class="f" id="bKata">Kata sandi<input type="password" id="kata" required minlength="6" autocomplete="current-password"></label>
+  <p id="pesan" role="status"></p>
+  <button class="btn penuh" id="kirim">Masuk</button>
+ </form>
+ <p style="margin-top:16px;font-size:.88rem"><a href="#" id="lupa">Lupa kata sandi?</a> · <a href="../join/" id="daftar">Belum punya akun? Beli akses</a></p>
+</div></main>
+<div id="footer"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="../assets/config.js"></script><script src="../assets/situs.js"></script><script src="../assets/app.js"></script>
+<script>
+pasangKerangka('../');
+const tujuan=tujuanAman(param('next'),'../dashboard/');
+let mode='masuk';
+db.auth.getUser().then(({data})=>{ if(data.user) location.replace(tujuan); });
+$('#lupa').onclick=(e)=>{e.preventDefault();
+  mode=mode==='masuk'?'lupa':'masuk';
+  const l=mode==='lupa';
+  $('#judul').textContent=l?'Atur ulang kata sandi':'Masuk';
+  $('#sub').textContent=l?'Kami kirim tautan atur ulang ke emailmu.':'Lanjutkan belajarmu.';
+  $('#bKata').style.display=l?'none':'grid'; $('#kata').required=!l;
+  $('#kirim').textContent=l?'Kirim tautan':'Masuk';
+  $('#lupa').textContent=l?'Kembali ke masuk':'Lupa kata sandi?'; pesan('');
+};
+$('#f').onsubmit=async(e)=>{e.preventDefault();
+  const b=$('#kirim'); b.disabled=true; pesan('');
+  const email=$('#email').value.trim();
+  try{
+    if(mode==='lupa'){
+      const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:new URL('../reset/',location.href).href});
+      if(error) throw error;
+      pesan('Jika email terdaftar, tautan atur ulang sudah dikirim.',true);
+    }else{
+      const {error}=await db.auth.signInWithPassword({email,password:$('#kata').value});
+      if(error) throw error;
+      location.href=tujuan;
+    }
+  }catch(err){pesan(pesanError(err));}
+  b.disabled=false;
+};
+</script></body></html>
