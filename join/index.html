@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Beli Akses - UMT Academy</title>
-<link rel="stylesheet" href="../assets/style.css"></head><body>
+<link rel="stylesheet" href="../assets/style.css"><link rel="icon" type="image/png" href="../assets/favicon.png"></head><body>
 <main class="wrap" style="max-width:760px;padding:32px 0 64px">
  <div class="langkah-atas"><span id="s1" class="on">1. Pilih paket</span><span id="s2">2. Akun</span><span id="s3">3. Bayar &amp; konfirmasi</span></div>
 
@@ -42,7 +42,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="../assets/config.js"></script><script src="../assets/situs.js"></script><script src="../assets/app.js"></script>
 <script>
-document.body.prepend(h('header',{class:'atas'},h('div',{class:'wrap'},h('a',{class:'logo',href:'../'},'UMT',h('b',{},'academy')),h('nav',{class:'menu'},h('a',{href:'../'},'← Beranda')))));
+document.body.prepend(h('header',{class:'atas'},h('div',{class:'wrap'},h('a',{class:'logo',href:'../'},h('img',{src:'../assets/logo-192.png',alt:'Logo UMT Academy',width:'40',height:'40'}),h('span',{},'UMT',h('b',{},'academy'))),h('nav',{class:'menu'},h('a',{href:'../'},'← Beranda')))));
 let paket=null, user=null, daftar=[];
 const pilihKode=param('paket');
 function langkah(n){['s1','s2','s3'].forEach((id,i)=>$('#'+id).classList.toggle('on',i+1===n));}

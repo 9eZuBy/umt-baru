@@ -56,7 +56,7 @@ function pesanError(e) {
 function pasangKerangka(root) {
   const awal = root === '' ? '' : root;
   const header = h('header', { class: 'atas' }, h('div', { class: 'wrap' },
-    h('a', { class: 'logo', href: awal || './' }, 'UMT', h('b', {}, 'academy')),
+    h('a', { class: 'logo', href: awal || './' }, h('img', { src: root + 'assets/logo-192.png', alt: 'Logo UMT Academy', width: '40', height: '40' }), h('span', {}, 'UMT', h('b', {}, 'academy'))),
     h('nav', { class: 'menu' },
       root === '' ? h('a', { class: 'tautan', href: '#paket' }, 'Paket') : null,
       root === '' ? h('a', { class: 'tautan', href: '#faq' }, 'FAQ') : null,

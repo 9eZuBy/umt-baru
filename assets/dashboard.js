@@ -10,7 +10,7 @@ async function mulai() {
   if (!user) { location.replace('../login/?next=dashboard'); return; }
   S.user = user;
   document.body.prepend(h('header', { class: 'atas' }, h('div', { class: 'wrap' },
-    h('a', { class: 'logo', href: '../' }, 'UMT', h('b', {}, 'academy')),
+    h('a', { class: 'logo', href: '../' }, h('img', { src: '../assets/logo-192.png', alt: 'Logo UMT Academy', width: '40', height: '40' }), h('span', {}, 'UMT', h('b', {}, 'academy'))),
     h('nav', { class: 'menu' }, h('a', { class: 'tautan', href: '../' }, 'Beranda situs'), h('button', { class: 'btn kecil garis', onclick: keluar }, 'Keluar')))));
   $('#samping').append(...MENU.map(([k, i, t]) => h('a', { href: '#' + k, 'data-k': k }, h('span', { class: 'ik' }, i), t)));
   const { data: m } = await db.from('members').select('nama,paket,aktif_sampai').maybeSingle();
