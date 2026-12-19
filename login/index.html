@@ -7,10 +7,11 @@
  <form class="form" id="f">
   <label class="f">Email<input type="email" id="email" required autocomplete="email"></label>
   <label class="f" id="bKata">Kata sandi<input type="password" id="kata" required minlength="6" autocomplete="current-password"></label>
+  <a href="#" class="lupa" id="lupa">Lupa kata sandi?</a>
   <p id="pesan" role="status"></p>
   <button class="btn penuh" id="kirim">Masuk</button>
  </form>
- <p style="margin-top:16px;font-size:.88rem"><a href="#" id="lupa">Lupa kata sandi?</a> · <a href="../join/" id="daftar">Belum punya akun? Beli akses</a></p>
+ <div class="alt"><span id="altTeks">Belum punya akun?</span><a class="btn kecil garis" id="altTombol" href="../join/">Beli akses</a></div>
 </div></main>
 <div id="footer"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
@@ -20,15 +21,19 @@ pasangKerangka('../');
 const tujuan=tujuanAman(param('next'),'../dashboard/');
 let mode='masuk';
 db.auth.getUser().then(({data})=>{ if(data.user) location.replace(tujuan); });
-$('#lupa').onclick=(e)=>{e.preventDefault();
-  mode=mode==='masuk'?'lupa':'masuk';
-  const l=mode==='lupa';
+function setMode(m){
+  mode=m; const l=m==='lupa';
   $('#judul').textContent=l?'Atur ulang kata sandi':'Masuk';
-  $('#sub').textContent=l?'Kami kirim tautan atur ulang ke emailmu.':'Lanjutkan belajarmu.';
+  $('#sub').textContent=l?'Masukkan email akunmu, kami kirim tautan untuk membuat kata sandi baru.':'Lanjutkan belajarmu.';
   $('#bKata').style.display=l?'none':'grid'; $('#kata').required=!l;
+  $('#lupa').style.display=l?'none':'';
   $('#kirim').textContent=l?'Kirim tautan':'Masuk';
-  $('#lupa').textContent=l?'Kembali ke masuk':'Lupa kata sandi?'; pesan('');
-};
+  $('#altTeks').textContent=l?'Sudah ingat kata sandi?':'Belum punya akun?';
+  const t=$('#altTombol'); t.textContent=l?'Kembali masuk':'Beli akses'; t.setAttribute('href',l?'#':'../join/');
+  pesan('');
+}
+$('#lupa').onclick=(e)=>{e.preventDefault();setMode('lupa');};
+$('#altTombol').onclick=(e)=>{ if(mode==='lupa'){e.preventDefault();setMode('masuk');} };
 $('#f').onsubmit=async(e)=>{e.preventDefault();
   const b=$('#kirim'); b.disabled=true; pesan('');
   const email=$('#email').value.trim();

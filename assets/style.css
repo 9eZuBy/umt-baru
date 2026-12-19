@@ -148,3 +148,8 @@ input:focus,select:focus{outline:2px solid var(--ungu2);outline-offset:1px}
 }
 [hidden]{display:none!important}
 @media(max-width:480px){header.atas .wrap{gap:8px}nav.menu{gap:6px}nav.menu .btn.kecil{padding:6px 11px;font-size:.78rem}.logo{font-size:1.05rem}}
+
+/* login: tautan lupa sandi di bawah kolom sandi, satu aksi di bawah tombol */
+.lupa{justify-self:end;font-size:.85rem;margin-top:-6px}
+.alt{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:22px;padding-top:20px;border-top:1px solid var(--line);font-size:.9rem;color:var(--redup)}
+.alt .btn{white-space:nowrap}
