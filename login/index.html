@@ -45,6 +45,7 @@ $('#f').onsubmit=async(e)=>{e.preventDefault();
     }else{
       const {error}=await db.auth.signInWithPassword({email,password:$('#kata').value});
       if(error) throw error;
+      await ambilSesi();
       location.href=tujuan;
     }
   }catch(err){pesan(pesanError(err));}

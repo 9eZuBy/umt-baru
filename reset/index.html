@@ -26,6 +26,7 @@ $('#f').onsubmit=async(e)=>{e.preventDefault();
   const b=$('#kirim'); b.disabled=true;
   const {error}=await db.auth.updateUser({password:$('#kata').value});
   if(error){ pesan(pesanError(error)); b.disabled=false; return; }
+  await ambilSesi();
   pesan('Kata sandi diperbarui. Mengalihkan…',true);
   setTimeout(()=>location.href='../dashboard/',1200);
 };

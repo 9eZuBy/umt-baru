@@ -82,7 +82,7 @@ $('#f').onsubmit=async(e)=>{e.preventDefault();
     const {data,error}=await db.auth.signUp({email:$('#email').value.trim(),password:$('#kata').value,options:{data:{nama:$('#nama').value.trim()}}});
     if(error) throw error;
     if(!data.session){ pesan('Akun dibuat. Cek emailmu untuk konfirmasi, lalu masuk dan lanjutkan pembelian.',true); b.disabled=false; return; }
-    user=data.user; await buatPesanan();
+    user=data.user; await ambilSesi(); await buatPesanan();
   }catch(err){pesan(pesanError(err));}
   b.disabled=false;
 };

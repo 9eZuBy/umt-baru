@@ -42,6 +42,13 @@ async function tandaiAuth() {
 }
 async function keluar() { await db.auth.signOut(); location.href = location.pathname.includes('/dashboard') ? '../' : './'; }
 
+// Sesi: satu akun hanya untuk satu perangkat (yang terakhir masuk).
+function idSesi(sesi) {
+  try { return JSON.parse(atob(sesi.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).session_id || null; }
+  catch (e) { return null; }
+}
+async function ambilSesi() { try { await db.rpc('ambil_sesi'); } catch (e) { /* abaikan */ } }
+
 function pesanError(e) {
   const m = (e && e.message) || '';
   if (/Invalid login/i.test(m)) return 'Email atau kata sandi salah.';
