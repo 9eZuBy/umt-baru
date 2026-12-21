@@ -225,3 +225,8 @@ input:focus,select:focus{outline:2px solid var(--ungu2);outline-offset:1px}
 .pdf-zoom button:hover{background:rgba(255,255,255,.12)}
 .pdf-zoom .pdf-zoom-label{font-size:.8rem;min-width:54px}
 .bingkai.penuh .pdf-gulung{touch-action:pan-x pan-y}
+
+/* review latihan */
+.tag-kamu{margin-left:auto;flex:none;align-self:center;font-size:.72rem;padding:2px 9px;border-radius:99px;background:rgba(255,255,255,.14);color:var(--teks)}
+.ok-teks{color:var(--ok);font-size:.85rem;font-weight:600}
+.salah-teks{color:var(--salah);font-size:.85rem;font-weight:600}

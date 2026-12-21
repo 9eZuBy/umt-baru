@@ -1,7 +1,7 @@
 // Dashboard anggota. Semua data dibatasi oleh aturan keamanan (RLS) di database.
 const MENU = [['beranda','🏠','Beranda'],['materi','📘','Materi'],['video','🎬','Video'],['latihan','✍️','Latihan'],['ebook','📚','E-book'],['akun','👤','Akun']];
 const IKON = { materi: '📘', video: '🎬', ebook: '📚' };
-const S = { user: null, member: null, konten: [], progres: new Map(), aktif: false, scroll: {}, soal: [], jawab: new Map(), kesulitan: 0, sid: null, sesiLain: false };
+const S = { user: null, member: null, konten: [], progres: new Map(), aktif: false, scroll: {}, soal: [], jawab: new Map(), kesulitan: 0, sid: null, sesiLain: false, pilih: new Map() };
 const TINGKAT = { 1: 'Mudah', 2: 'Sedang', 3: 'Sulit' };
 const isi = () => $('#isi');
 const ganti = (...anak) => isi().replaceChildren(...anak.flat().filter(Boolean));
@@ -376,11 +376,12 @@ async function halLatihan() {
   ganti(h('h1', {}, 'Latihan soal'), h('p', { class: 'redup' }, 'Memuat soal…'));
   const [a, b] = await Promise.all([
     db.from('soal').select('id,topik,kesulitan,pertanyaan,pilihan'),
-    db.from('jawaban').select('soal_id,benar')
+    db.from('jawaban').select('soal_id,benar,dijawab')
   ]);
   if (a.error) { ganti(h('h1', {}, 'Latihan soal'), h('p', { class: 'err' }, 'Soal tidak bisa dimuat. Coba muat ulang halaman.')); return; }
   S.soal = a.data || [];
   S.jawab = new Map((b.data || []).map(r => [r.soal_id, r.benar]));
+  S.pilih = new Map((b.data || []).map(r => [r.soal_id, r.dijawab]));
   daftarLatihan();
 }
 
@@ -394,13 +395,16 @@ function daftarLatihan() {
     const salah = set.filter(s => statusSoal(s.id) === 'salah').length;
     const baru = set.length - benar - salah;
     const sisa = set.filter(s => statusSoal(s.id) !== 'benar');
+    const sudahAda = benar + salah > 0;
     const bar = h('i'); setTimeout(() => bar.style.width = (set.length ? Math.round(benar / set.length * 100) : 0) + '%', 50);
     return h('div', { class: 'kartu topik' }, h('h3', {}, judul),
-      h('div', { class: 'meta' }, set.length + ' soal · ' + benar + ' benar' + (salah ? ' · ' + salah + ' salah' : '') + (baru ? ' · ' + baru + ' belum' : '')),
+      h('div', { class: 'meta' }, (baru === 0 && set.length ? '✓ Selesai · ' : '') + set.length + ' soal · ' + benar + ' benar' + (salah ? ' · ' + salah + ' salah' : '') + (baru ? ' · ' + baru + ' belum' : '')),
       h('div', { class: 'bar' }, bar),
-      h('div', { class: 'aksi' },
-        h('button', { class: 'btn kecil', onclick: () => jalankan(acak(set), judul) }, 'Mulai'),
-        sisa.length && sisa.length < set.length ? h('button', { class: 'btn kecil garis', onclick: () => jalankan(acak(sisa), judul + ' (belum benar)') }, 'Kerjakan yang belum benar (' + sisa.length + ')') : null));
+      h('div', { class: 'aksi' }, ...(sudahAda
+        ? [h('button', { class: 'btn kecil', onclick: () => halReview(set, judul) }, 'Review'),
+           sisa.length ? h('button', { class: 'btn kecil garis', onclick: () => jalankan(acak(sisa), judul + ' (belum benar)') }, 'Kerjakan yang belum benar (' + sisa.length + ')') : null,
+           h('button', { class: 'btn kecil garis', onclick: () => { if (confirm('Mulai dari awal? Hasil terakhirmu untuk soal-soal ini akan diganti saat kamu menjawab lagi.')) jalankan(acak(set), judul); } }, 'Ulangi dari awal')]
+        : [h('button', { class: 'btn kecil', onclick: () => jalankan(acak(set), judul) }, 'Mulai')])));
   };
   const topik = [...new Set(pakai.map(s => s.topik))];
   ganti(h('h1', {}, 'Latihan soal'),
@@ -419,6 +423,7 @@ function jalankan(set, judul) {
       h('p', { class: 'redup' }, judul),
       h('div', { style: 'margin-top:16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap' },
         salah.length ? h('button', { class: 'btn', onclick: () => jalankan(acak(salah), judul + ' (ulang)') }, 'Ulangi yang salah (' + salah.length + ')') : null,
+        h('button', { class: salah.length ? 'btn garis' : 'btn', onclick: () => halReview(set, judul) }, 'Review jawaban'),
         h('button', { class: 'btn garis', onclick: daftarLatihan }, 'Kembali ke daftar'))),
       salah.length ? h('div', { style: 'margin-top:18px' }, h('h3', { style: 'margin-bottom:8px' }, 'Perlu diulang'), h('div', { class: 'daftar' }, salah.map(s => h('div', { class: 'item', style: 'cursor:default' }, h('span', { class: 'isi' }, s.pertanyaan))))) : null);
   };
@@ -437,7 +442,7 @@ function jalankan(set, judul) {
         opsi.classList.add('selesai');
         tombol[data.kunci] && tombol[data.kunci].classList.add('benar');
         if (!data.benar) { btn.classList.add('salah'); salah.push(s); }
-        S.jawab.set(s.id, data.benar);
+        S.jawab.set(s.id, data.benar); S.pilih.set(s.id, idx);
         bahas.replaceChildren(h('div', { class: 'bahas ' + (data.benar ? 'ok' : 'no') },
           h('b', {}, data.benar ? '✓ Benar!' : '✗ Kurang tepat. Jawaban yang benar: ' + ('ABCDEFGH'[data.kunci] || data.kunci + 1)),
           h('p', {}, data.pembahasan || 'Pembahasan untuk soal ini belum tersedia.')));
@@ -455,6 +460,50 @@ function jalankan(set, judul) {
         h('div', { class: 'tanya' }, s.pertanyaan), opsi, bahas, h('div', { style: 'margin-top:14px' }, lanjut)));
   };
   tampil();
+}
+
+// Review: lihat kembali jawabanmu, jawaban benar, dan pembahasan (hanya baca)
+async function halReview(set, judul, hanyaSalah = false) {
+  const dijawab = set.filter(s => S.jawab.has(s.id));
+  ganti(h('div', { class: 'jejak' }, h('button', { class: 'btn kecil garis', onclick: daftarLatihan }, '← Daftar latihan'), h('span', { class: 'redup' }, judul)),
+    h('p', { class: 'redup', style: 'margin-top:14px' }, 'Memuat review…'));
+  const { data, error } = await db.rpc('ambil_review', { p_ids: dijawab.map(s => s.id) });
+  if (error) { ganti(h('div', { class: 'jejak' }, h('button', { class: 'btn kecil garis', onclick: daftarLatihan }, '← Daftar latihan')), h('p', { class: 'err', style: 'margin-top:14px' }, pesanError(error))); cekSesi(); return; }
+  const kunci = new Map((data || []).map(r => [r.soal_id, r]));
+  const benarN = dijawab.filter(s => S.jawab.get(s.id)).length;
+  const tampilkan = dijawab.filter(s => !hanyaSalah || !S.jawab.get(s.id));
+  const huruf = (n) => 'ABCDEFGH'[n] || String(n + 1);
+  const chips = h('div', { class: 'chips' },
+    h('button', { class: 'chip' + (hanyaSalah ? '' : ' on'), onclick: () => halReviewUlang(false) }, 'Semua (' + dijawab.length + ')'),
+    h('button', { class: 'chip' + (hanyaSalah ? ' on' : ''), onclick: () => halReviewUlang(true) }, 'Yang salah (' + (dijawab.length - benarN) + ')'));
+  const halReviewUlang = (v) => halReview(set, judul, v);
+  const kartuSoal = (s, no) => {
+    const k = kunci.get(s.id) || {}, pilih = S.pilih.get(s.id), benar = S.jawab.get(s.id);
+    const opsi = h('div', { class: 'opsi selesai' }, s.pilihan.map((teks, idx) => {
+      const cls = idx === k.kunci ? 'benar' : (idx === pilih ? 'salah' : '');
+      return h('button', { type: 'button', disabled: true, class: cls },
+        h('span', { class: 'huruf' }, huruf(idx)), h('span', { class: 'teks' }, teks),
+        idx === pilih ? h('span', { class: 'tag-kamu' }, 'Jawabanmu') : null);
+    }));
+    return h('div', { class: 'kotak soal', style: 'margin-bottom:14px' },
+      h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' },
+        h('span', { class: 'badge' }, 'Soal ' + no), h('span', { class: 'badge' }, s.topik), h('span', { class: 'badge' }, TINGKAT[s.kesulitan] || ''),
+        h('span', { class: benar ? 'ok-teks' : 'salah-teks' }, benar ? '✓ Benar' : '✗ Salah')),
+      h('div', { class: 'tanya' }, s.pertanyaan), opsi,
+      h('div', { class: 'bahas ' + (benar ? 'ok' : 'no') },
+        h('b', {}, 'Pembahasan'),
+        h('p', {}, k.pembahasan || 'Pembahasan untuk soal ini belum tersedia.')));
+  };
+  ganti(h('div', { class: 'jejak' }, h('button', { class: 'btn kecil garis', onclick: daftarLatihan }, '← Daftar latihan'), h('span', { class: 'redup' }, judul)),
+    h('h1', { style: 'margin:14px 0 4px' }, 'Review jawaban'),
+    h('p', { class: 'redup' }, benarN + ' dari ' + dijawab.length + ' soal yang sudah kamu jawab benar. Ini hasil terakhirmu.'),
+    dijawab.length ? h('div', { class: 'alat' }, chips) : null,
+    dijawab.length ? null : h('p', { class: 'redup' }, 'Belum ada soal yang dijawab.'),
+    tampilkan.length || !dijawab.length ? null : h('p', { class: 'redup' }, 'Tidak ada jawaban yang salah. Bagus! 🎉'),
+    h('div', {}, tampilkan.map((s, i) => kartuSoal(s, dijawab.indexOf(s) + 1))),
+    h('div', { style: 'margin:10px 0 20px;display:flex;gap:10px;flex-wrap:wrap' },
+      h('button', { class: 'btn garis', onclick: daftarLatihan }, 'Kembali ke daftar'),
+      benarN < dijawab.length ? h('button', { class: 'btn', onclick: () => jalankan(acak(dijawab.filter(x => !S.jawab.get(x.id))), judul + ' (ulang)') }, 'Ulangi yang salah') : null));
 }
 
 async function halAkun() {
