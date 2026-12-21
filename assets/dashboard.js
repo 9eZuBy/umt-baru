@@ -30,9 +30,9 @@ async function mulai() {
   }
   addEventListener('hashchange', arah);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') cekSesi(); });
-  setInterval(() => { if (document.visibilityState === 'visible') cekSesi(); }, 8000);
+  setInterval(() => { if (document.visibilityState === 'visible') cekSesi(); }, 15000);
   window.addEventListener('focus', cekSesi);
-  // kabar langsung dari server saat akun masuk di perangkat lain (butuh Realtime aktif; kalau belum, pengecekan tiap 8 detik tetap jalan)
+  // kabar langsung dari server saat akun masuk di perangkat lain (butuh Realtime aktif; kalau belum, pengecekan tiap 15 detik tetap jalan)
   try {
     db.channel('sesi-' + user.id)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'members', filter: 'id=eq.' + user.id },
@@ -230,12 +230,83 @@ async function halLihat(id) {
     } else if (k.tipe === 'drive') {
       const d = idDrive(k.sumber); if (!d) throw new Error('ID file tidak valid');
       area.replaceChildren(h('iframe', { class: 'materi', src: 'https://drive.google.com/file/d/' + d + '/preview', title: k.judul, allowfullscreen: true }));
+    } else if (k.tipe === 'r2') {
+      await tampilPdf(k, area);
     } else {
       const { data, error } = await db.storage.from('materi-pro').download(k.sumber);
       if (error) throw error;
       area.replaceChildren(h('iframe', { class: 'materi', sandbox: 'allow-scripts', title: k.judul, srcdoc: await data.text(), allowfullscreen: true }));
     }
   } catch (e) { area.replaceChildren(h('p', { class: 'err' }, 'Konten tidak bisa dimuat: ' + (e.message || 'coba lagi nanti.'))); }
+}
+
+// ---------- PDF tertutup (Cloudflare R2 lewat Worker) ----------
+let pdfjsMuat = null;
+function muatPdfJs() {
+  if (pdfjsMuat) return pdfjsMuat;
+  const V = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  pdfjsMuat = new Promise((ok, gagal) => {
+    const s = document.createElement('script'); s.src = V + 'pdf.min.js';
+    s.onload = async () => {
+      try {
+        const t = await (await fetch(V + 'pdf.worker.min.js')).text();
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([t], { type: 'text/javascript' }));
+        ok(window.pdfjsLib);
+      } catch (e) { gagal(e); }
+    };
+    s.onerror = () => gagal(new Error('Penampil PDF tidak bisa dimuat'));
+    document.head.appendChild(s);
+  });
+  pdfjsMuat.catch(() => { pdfjsMuat = null; });
+  return pdfjsMuat;
+}
+
+async function tampilPdf(k, area) {
+  const u = new URL(k.sumber);
+  if (u.protocol !== 'https:') throw new Error('Alamat PDF tidak valid');
+  const [lib, { data: { session } }] = await Promise.all([muatPdfJs(), db.auth.getSession()]);
+  if (!session) throw new Error('Silakan masuk lagi');
+  const res = await fetch(u.href, { headers: { Authorization: 'Bearer ' + session.access_token } });
+  if (!res.ok) { let m = ''; try { m = (await res.json()).error; } catch (e) { /* abaikan */ } throw new Error(m || 'PDF tidak bisa dibuka'); }
+  const pdf = await lib.getDocument({ data: new Uint8Array(await res.arrayBuffer()) }).promise;
+  addEventListener('hashchange', () => pdf.destroy(), { once: true });
+
+  const gulung = h('div', { class: 'pdf-gulung' });
+  const nama = (S.user && S.user.email) || '';
+  const tanda = h('div', { class: 'pdf-tanda', 'aria-hidden': 'true' }, Array.from({ length: 80 }, () => h('span', {}, nama)));
+  const kotakPdf = h('div', { class: 'pdf-kotak' }, gulung, tanda, h('div', { class: 'pdf-hal-info' }, ''));
+  kotakPdf.addEventListener('contextmenu', (e) => e.preventDefault());
+  area.replaceChildren(kotakPdf);
+
+  const info = kotakPdf.querySelector('.pdf-hal-info');
+  const halaman = [];
+  for (let n = 1; n <= pdf.numPages; n++) {
+    const p = await pdf.getPage(n);
+    const v1 = p.getViewport({ scale: 1 });
+    const kotakHal = h('div', { class: 'pdf-hal', style: 'aspect-ratio:' + v1.width + '/' + v1.height }, h('span', { class: 'redup' }, 'Halaman ' + n));
+    gulung.append(kotakHal);
+    halaman.push({ n, p, kotakHal, sudah: false });
+  }
+  const gambar = async (it) => {
+    if (it.sudah) return; it.sudah = true;
+    const v1 = it.p.getViewport({ scale: 1 });
+    const lebar = Math.min(gulung.clientWidth || 800, 1100) * Math.min(window.devicePixelRatio || 1, 2);
+    const vp = it.p.getViewport({ scale: lebar / v1.width });
+    const c = document.createElement('canvas'); c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+    await it.p.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    it.kotakHal.replaceChildren(c);
+  };
+  const io = new IntersectionObserver((es) => es.forEach(e => {
+    if (e.isIntersecting) { const it = halaman.find(x => x.kotakHal === e.target); if (it) gambar(it).catch(() => { it.sudah = false; }); }
+  }), { root: gulung, rootMargin: '600px 0px' });
+  halaman.forEach(it => io.observe(it.kotakHal));
+  const tunjuk = () => {
+    const tengah = gulung.scrollTop + gulung.clientHeight / 3;
+    let ada = halaman[0];
+    for (const it of halaman) { if (it.kotakHal.offsetTop <= tengah) ada = it; else break; }
+    info.textContent = 'Halaman ' + ada.n + ' / ' + pdf.numPages;
+  };
+  gulung.addEventListener('scroll', tunjuk, { passive: true }); tunjuk();
 }
 
 // ---------- Latihan soal ----------
