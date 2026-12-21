@@ -30,7 +30,15 @@ async function mulai() {
   }
   addEventListener('hashchange', arah);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') cekSesi(); });
-  setInterval(() => { if (document.visibilityState === 'visible') cekSesi(); }, 60000);
+  setInterval(() => { if (document.visibilityState === 'visible') cekSesi(); }, 8000);
+  window.addEventListener('focus', cekSesi);
+  // kabar langsung dari server saat akun masuk di perangkat lain (butuh Realtime aktif; kalau belum, pengecekan tiap 8 detik tetap jalan)
+  try {
+    db.channel('sesi-' + user.id)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'members', filter: 'id=eq.' + user.id },
+        (p) => { const b = p && p.new; if (b && b.sesi_id && S.sid && b.sesi_id !== S.sid && !S.sesiLain) { S.sesiLain = true; S.aktif = false; arah(); } })
+      .subscribe();
+  } catch (e) { /* abaikan */ }
   arah();
 }
 
