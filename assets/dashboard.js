@@ -141,6 +141,31 @@ function kelompok(jenis, daftar) {
 }
 const urutanTampil = (jenis) => [...kelompok(jenis).values()].flat();
 
+// Kartu playlist: satu kartu per kategori, thumbnail bertumpuk (3D), klik untuk membuka daftar video berurutan.
+const bukaPlaylist = new Set();
+function kartuPlaylist(nama, arr, sel, terbuka) {
+  const v = arr[0].tipe === 'youtube' ? idYoutube(arr[0].sumber) : null;
+  const lanjut = arr.find(k => !(S.progres.get(k.id) || {}).selesai);
+  const buka = terbuka || bukaPlaylist.has(nama);
+  const isi = h('div', { class: 'daftar playlist-isi', hidden: !buka }, arr.map((k, i) => barisVideo(k, i + 1)));
+  const panah = h('span', { class: 'panah' }, '▾');
+  const kepala = h('button', { class: 'item playlist-kepala', 'aria-expanded': String(buka) },
+    h('span', { class: 'tumpuk' + (arr.length > 2 ? ' t3' : arr.length > 1 ? ' t2' : '') },
+      h('span', { class: 'lapis l2' }), h('span', { class: 'lapis l1' }),
+      h('span', { class: 'thumb' }, v ? h('img', { src: 'https://i.ytimg.com/vi/' + v + '/mqdefault.jpg', alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : '🎬',
+        h('span', { class: 'jml' }, '☰ ' + arr.length))),
+    h('span', { class: 'isi' }, h('b', {}, nama),
+      h('small', {}, arr.length + ' video · ' + sel + '/' + arr.length + ' selesai'),
+      h('span', { class: 'lencana-baris' }, sel === arr.length ? h('span', { class: 'badge ok' }, 'Selesai') : sel ? h('span', { class: 'badge buka' }, 'Lanjut: video ' + (arr.indexOf(lanjut) + 1)) : null)),
+    panah);
+  kepala.classList.toggle('terbuka', buka);
+  kepala.onclick = () => {
+    const b = isi.hidden; isi.hidden = !b; kepala.classList.toggle('terbuka', b);
+    kepala.setAttribute('aria-expanded', String(b)); b ? bukaPlaylist.add(nama) : bukaPlaylist.delete(nama);
+  };
+  return h('div', { class: 'playlist' }, kepala, isi);
+}
+
 function halDaftar(jenis) {
   const judul = { materi: 'Materi', video: 'Video pembelajaran', ebook: 'E-book' }[jenis];
   const daftar = S.konten.filter(k => k.jenis === jenis);
@@ -155,7 +180,8 @@ function halDaftar(jenis) {
     let no = 0;
     kelompok(jenis, hasil).forEach((arr, nama) => {
       const sel = arr.filter(k => (S.progres.get(k.id) || {}).selesai).length;
-      kotak.append(h('div', { class: 'kat' }, nama + ' · ' + sel + '/' + arr.length + ' selesai'), h('div', { class: 'daftar' }, arr.map(k => (jenis === 'video' ? barisVideo : barisItem)(k, q ? 0 : ++no))));
+      if (jenis === 'video') { kotak.append(kartuPlaylist(nama, arr, sel, !!q)); return; }
+      kotak.append(h('div', { class: 'kat' }, nama + ' · ' + sel + '/' + arr.length + ' selesai'), h('div', { class: 'daftar' }, arr.map(k => barisItem(k, q ? 0 : ++no))));
     });
   };
   cari.addEventListener('input', gambar);
@@ -174,13 +200,26 @@ async function simpanProgres(id, selesai) {
 async function halLihat(id) {
   const k = S.konten.find(x => x.id === id);
   if (!k) return halDaftar('materi');
-  const urut = urutanTampil(k.jenis);
+  const semua = urutanTampil(k.jenis);
+  const perKat = k.jenis === 'video';               // video: sebelumnya/berikutnya hanya di dalam satu kategori
+  const urut = perKat ? semua.filter(x => (x.kategori || 'Umum') === (k.kategori || 'Umum')) : semua;
   const i = urut.findIndex(x => x.id === id);
   const sebelum = urut[i - 1], sesudah = urut[i + 1];
+  const katBerikut = perKat && !sesudah ? semua[semua.indexOf(urut[urut.length - 1]) + 1] : null;   // video pertama kategori berikutnya
   const area = h('div', { class: 'penampil' }, h('p', { class: 'redup' }, 'Memuat…'));
   const bars = [];
   const sudah = () => !!(S.progres.get(id) || {}).selesai;
-  const lanjutKe = () => { location.hash = sesudah ? 'lihat/' + sesudah.id : k.jenis; };
+  const lanjutKe = async () => {
+    if (sesudah) { location.hash = 'lihat/' + sesudah.id; return; }
+    if (katBerikut) {
+      const ya = await konfirmasi({ judul: 'Ini video terakhir di kategori ' + (k.kategori || 'Umum'),
+        teks: 'Berikutnya kamu akan masuk ke kategori ' + (katBerikut.kategori || 'Umum') + ', mulai dari video pertama: "' + katBerikut.judul + '".',
+        ya: 'Lanjut ke kategori ' + (katBerikut.kategori || 'Umum'), batal: 'Tetap di sini' });
+      if (ya) { location.hash = 'lihat/' + katBerikut.id; return; }
+      perbarui(); return;
+    }
+    location.hash = k.jenis;
+  };
   const buatBar = () => {
     const tSelesai = h('button', { class: 'btn kecil garis' }, '');
     const tLanjut = h('button', { class: 'btn kecil emas' }, '');
@@ -188,7 +227,7 @@ async function halLihat(id) {
       ? h('a', { class: 'btn kecil garis', href: '#lihat/' + sebelum.id }, '← Sebelumnya')
       : h('span', {});
     tSelesai.onclick = async () => { tSelesai.disabled = true; await simpanProgres(id, true); perbarui(); };
-    tLanjut.onclick = async () => { tLanjut.disabled = true; if (!sudah()) await simpanProgres(id, true); lanjutKe(); };
+    tLanjut.onclick = async () => { tLanjut.disabled = true; if (!sudah()) await simpanProgres(id, true); perbarui(); await lanjutKe(); };
     const el = h('div', { class: 'nav-materi' }, sebelumnya, h('div', { class: 'tengah' }, tSelesai, tLanjut));
     bars.push({ tSelesai, tLanjut });
     return el;
@@ -197,7 +236,7 @@ async function halLihat(id) {
     tSelesai.textContent = sudah() ? '✓ Sudah selesai' : 'Tandai selesai';
     tSelesai.disabled = sudah();
     tLanjut.disabled = false;
-    tLanjut.textContent = sesudah ? (sudah() ? 'Berikutnya →' : 'Selesai & lanjut →') : (sudah() ? 'Kembali ke daftar' : 'Selesai & kembali');
+    tLanjut.textContent = sesudah ? (sudah() ? 'Berikutnya →' : 'Selesai & lanjut →') : katBerikut ? (sudah() ? 'Kategori berikutnya →' : 'Selesai & kategori berikutnya →') : (sudah() ? 'Kembali ke daftar' : 'Selesai & kembali');
   });
   const bingkai = h('div', { class: 'bingkai' });
   const tutup = () => { bingkai.classList.remove('penuh'); document.body.style.overflow = ''; };
@@ -213,7 +252,7 @@ async function halLihat(id) {
   ganti(
     h('div', { class: 'jejak' },
       h('a', { href: '#' + k.jenis, class: 'btn kecil garis' }, '← Daftar ' + ({ materi: 'materi', video: 'video', ebook: 'e-book' }[k.jenis])),
-      h('span', { class: 'redup' }, (i + 1) + ' dari ' + urut.length)),
+      h('span', { class: 'redup' }, (perKat ? (k.kategori || 'Umum') + ' · ' : '') + (perKat ? 'video ' : '') + (i + 1) + ' dari ' + urut.length)),
     h('h1', { style: 'margin:16px 0 8px' }, k.judul),
     k.kategori ? h('span', { class: 'badge' }, k.kategori) : null,
     k.deskripsi ? h('p', { class: 'redup', style: 'margin-top:8px' }, k.deskripsi) : null,
@@ -534,7 +573,7 @@ async function halAkun() {
   isi().append(riwayat);
   const { data } = await db.from('pesanan').select('kode,paket,harga,status,dibuat').order('dibuat', { ascending: false });
   riwayat.replaceChildren(h('h3', { style: 'margin-bottom:8px' }, 'Riwayat pesanan'),
-    ...(data && data.length ? data.map(o => h('div', { class: 'baris' },
+    ...(data && data.length ? data.map(o => h('div', { class: 'baris baris-pesanan' },
       h('span', {}, h('b', {}, o.kode), h('small', { class: 'redup', style: 'display:block' }, o.paket + ' · ' + rupiah(o.harga) + ' · ' + tanggal(o.dibuat))),
       h('span', { class: 'badge ' + (o.status === 'aktif' ? 'ok' : '') }, { menunggu: 'Menunggu pembayaran', aktif: 'Aktif', ditolak: 'Ditolak' }[o.status] || o.status))) : [h('p', { class: 'redup' }, 'Belum ada pesanan.')]));
   const kata = h('input', { type: 'password', minlength: '6', required: true, autocomplete: 'new-password', placeholder: 'Kata sandi baru' });

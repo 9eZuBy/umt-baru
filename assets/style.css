@@ -99,6 +99,12 @@ input:focus,select:focus{outline:2px solid var(--ungu2);outline-offset:1px}
 .info-bayar{white-space:pre-line;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px;font-size:.92rem;margin:12px 0}
 .baris{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:.92rem}
 .baris:last-child{border:0}
+.baris>:first-child{flex:none}
+.baris>:last-child{min-width:0;overflow-wrap:anywhere;text-align:right}
+.baris .badge{overflow-wrap:normal}
+.baris-pesanan{flex-wrap:wrap;align-items:center}
+.baris-pesanan>:first-child{flex:1 1 200px;min-width:0}
+.baris-pesanan>:last-child{text-align:center}
 
 /* dashboard */
 .dash{display:grid;grid-template-columns:230px 1fr;min-height:calc(100vh - 64px)}
@@ -241,3 +247,22 @@ dialog.konfirmasi p{margin:0 0 20px}
 .aksi-konfirmasi{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 @keyframes muncul{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){dialog.konfirmasi[open]{animation:none}}
+
+/* kartu playlist video (per kategori) */
+.playlist{margin:14px 0}
+.playlist-kepala{align-items:center;gap:18px;padding:16px 18px 16px 14px}
+.playlist-kepala .isi b{font-size:1.05rem}
+.playlist-kepala .panah{flex:none;font-size:1.3rem;color:var(--lilac);transition:transform .25s}
+.playlist-kepala.terbuka .panah{transform:rotate(180deg)}
+.tumpuk{position:relative;flex:none;width:150px;aspect-ratio:16/9;margin:0 10px 12px 0}
+.tumpuk .thumb{position:absolute;inset:0;border-radius:10px;overflow:hidden;background:var(--s2);display:grid;place-items:center;font-size:1.6rem;box-shadow:0 6px 14px rgba(0,0,0,.5);z-index:3}
+.tumpuk .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tumpuk .jml{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.75);color:#fff;font-size:.72rem;padding:2px 7px;border-radius:6px}
+.tumpuk .lapis{position:absolute;border-radius:10px;border:1px solid rgba(255,255,255,.18);box-shadow:0 3px 8px rgba(0,0,0,.4);display:none}
+.tumpuk .l1{inset:0;background:#6a55a8;transform:translate(11px,-10px) scale(.94);z-index:2;display:block;opacity:0}
+.tumpuk .l2{inset:0;background:#46357a;transform:translate(22px,-20px) scale(.88);z-index:1;display:block;opacity:0}
+.tumpuk.t2 .l1,.tumpuk.t3 .l1,.tumpuk.t3 .l2{opacity:1}
+.tumpuk{margin-top:24px;margin-right:26px}
+.playlist-isi{margin:10px 0 0 22px;padding-left:14px;border-left:2px solid var(--line)}
+@media(max-width:480px){.tumpuk{width:104px;margin-right:24px}.playlist-kepala{gap:12px;padding:12px}.playlist-isi{margin-left:8px;padding-left:8px}}
+.playlist-isi[hidden]{display:none}
