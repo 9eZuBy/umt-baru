@@ -272,7 +272,7 @@ async function tampilPdf(k, area) {
   addEventListener('hashchange', () => pdf.destroy(), { once: true });
 
   const gulung = h('div', { class: 'pdf-gulung' });
-  const nama = (S.user && S.user.email) || '';
+  const nama = 'UMT Academy · ' + ((S.user && S.user.email) || '');
   const tanda = h('div', { class: 'pdf-tanda', 'aria-hidden': 'true' }, Array.from({ length: 80 }, () => h('span', {}, nama)));
   const kotakPdf = h('div', { class: 'pdf-kotak' }, gulung, tanda, h('div', { class: 'pdf-hal-info' }, ''));
   kotakPdf.addEventListener('contextmenu', (e) => e.preventDefault());
