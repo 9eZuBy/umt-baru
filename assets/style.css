@@ -217,3 +217,11 @@ input:focus,select:focus{outline:2px solid var(--ungu2);outline-offset:1px}
 .pdf-hal-info{position:absolute;right:12px;bottom:10px;background:rgba(17,12,25,.85);color:#fff;font-size:.78rem;padding:4px 10px;border-radius:99px;pointer-events:none}
 .bingkai.penuh .pdf-kotak{height:100%;border:0;border-radius:0}
 .bingkai.penuh .pdf-gulung{height:100%}
+
+/* zoom PDF: hanya tampil di layar penuh */
+.pdf-zoom{display:none}
+.bingkai.penuh .pdf-zoom{display:flex;align-items:center;gap:2px;position:absolute;left:12px;bottom:10px;z-index:3;background:rgba(17,12,25,.9);border:1px solid var(--line);border-radius:99px;padding:3px}
+.pdf-zoom button{background:transparent;border:0;color:#fff;font:inherit;cursor:pointer;min-width:38px;height:34px;border-radius:99px;font-size:1.1rem}
+.pdf-zoom button:hover{background:rgba(255,255,255,.12)}
+.pdf-zoom .pdf-zoom-label{font-size:.8rem;min-width:54px}
+.bingkai.penuh .pdf-gulung{touch-action:pan-x pan-y}

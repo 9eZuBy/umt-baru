@@ -287,19 +287,78 @@ async function tampilPdf(k, area) {
     gulung.append(kotakHal);
     halaman.push({ n, p, kotakHal, sudah: false });
   }
+  // zoom: hanya aktif di mode layar penuh (tombol, cubit dua jari, Ctrl+scroll / cubit trackpad)
+  const ZMIN = 0.5, ZMAX = 3;
+  let z = 1, tunda = 0;
+  const penuhAktif = () => { const bk = kotakPdf.closest('.bingkai'); return !!(bk && bk.classList.contains('penuh')); };
+  const lebarDasar = () => Math.max(200, Math.min(gulung.clientWidth - 20, 1100));
+  const terapkan = () => {
+    const w = Math.round(lebarDasar() * z);
+    halaman.forEach(it => { it.kotakHal.style.width = z === 1 ? '' : w + 'px'; it.kotakHal.style.maxWidth = z === 1 ? '' : 'none'; });
+  };
   const gambar = async (it) => {
     if (it.sudah) return; it.sudah = true;
+    const mine = it.v = (it.v || 0) + 1;
+    const cssW = lebarDasar() * z;
     const v1 = it.p.getViewport({ scale: 1 });
-    const lebar = Math.min(gulung.clientWidth || 800, 1100) * Math.min(window.devicePixelRatio || 1, 2);
-    const vp = it.p.getViewport({ scale: lebar / v1.width });
+    const px = Math.min(cssW * Math.min(window.devicePixelRatio || 1, 2), 3200);
+    const vp = it.p.getViewport({ scale: px / v1.width });
     const c = document.createElement('canvas'); c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
     await it.p.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    if (it.v !== mine || !it.sudah) { c.width = c.height = 0; return; }
     it.kotakHal.replaceChildren(c);
   };
+  const lepas = (it) => { // buang gambar halaman yang jauh dari layar agar memori tidak membengkak
+    it.sudah = false; it.v = (it.v || 0) + 1;
+    const c = it.kotakHal.querySelector('canvas'); if (c) { c.width = c.height = 0; }
+    it.kotakHal.replaceChildren(h('span', { class: 'redup' }, 'Halaman ' + it.n));
+  };
   const io = new IntersectionObserver((es) => es.forEach(e => {
-    if (e.isIntersecting) { const it = halaman.find(x => x.kotakHal === e.target); if (it) gambar(it).catch(() => { it.sudah = false; }); }
-  }), { root: gulung, rootMargin: '600px 0px' });
+    const it = halaman.find(x => x.kotakHal === e.target); if (!it) return;
+    if (e.isIntersecting) gambar(it).catch(() => { it.sudah = false; });
+    else if (it.sudah) lepas(it);
+  }), { root: gulung, rootMargin: '900px 0px' });
   halaman.forEach(it => io.observe(it.kotakHal));
+  const gambarUlang = () => halaman.forEach(it => { it.sudah = false; it.v = (it.v || 0) + 1; io.unobserve(it.kotakHal); io.observe(it.kotakHal); });
+
+  const label = h('button', { class: 'pdf-zoom-label', title: 'Kembali ke 100%', onclick: () => setZoom(1) }, '100%');
+  const setZoom = (nz, fx = .5, fy = .5) => {
+    nz = Math.min(ZMAX, Math.max(ZMIN, Math.round(nz * 100) / 100));
+    if (nz === z) return;
+    const px = (gulung.scrollLeft + gulung.clientWidth * fx) / (gulung.scrollWidth || 1);
+    const py = (gulung.scrollTop + gulung.clientHeight * fy) / (gulung.scrollHeight || 1);
+    z = nz; terapkan();
+    gulung.scrollLeft = px * gulung.scrollWidth - gulung.clientWidth * fx;
+    gulung.scrollTop = py * gulung.scrollHeight - gulung.clientHeight * fy;
+    label.textContent = Math.round(z * 100) + '%';
+    clearTimeout(tunda); tunda = setTimeout(gambarUlang, 200);
+  };
+  kotakPdf.append(h('div', { class: 'pdf-zoom' },
+    h('button', { title: 'Perkecil', onclick: () => setZoom(z / 1.25) }, '−'), label,
+    h('button', { title: 'Perbesar', onclick: () => setZoom(z * 1.25) }, '+')));
+
+  gulung.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey || !penuhAktif()) return;
+    e.preventDefault();
+    const r = gulung.getBoundingClientRect();
+    setZoom(z * Math.exp(-e.deltaY * 0.01), (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+  }, { passive: false });
+  let p0 = null;
+  const jarak = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  gulung.addEventListener('touchstart', (e) => { if (e.touches.length === 2 && penuhAktif()) p0 = { d: jarak(e.touches), z }; }, { passive: true });
+  gulung.addEventListener('touchmove', (e) => {
+    if (!p0 || e.touches.length !== 2) return;
+    e.preventDefault();
+    const r = gulung.getBoundingClientRect();
+    const cx = ((e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left) / r.width;
+    const cy = ((e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top) / r.height;
+    setZoom(p0.z * jarak(e.touches) / p0.d, cx, cy);
+  }, { passive: false });
+  gulung.addEventListener('touchend', (e) => { if (e.touches.length < 2) p0 = null; }, { passive: true });
+  addEventListener('resize', () => { if (z !== 1) terapkan(); });
+  const bk = kotakPdf.closest('.bingkai');
+  if (bk) new MutationObserver(() => { if (!bk.classList.contains('penuh') && z !== 1) setZoom(1); }).observe(bk, { attributes: true, attributeFilter: ['class'] });
+
   const tunjuk = () => {
     const tengah = gulung.scrollTop + gulung.clientHeight / 3;
     let ada = halaman[0];
