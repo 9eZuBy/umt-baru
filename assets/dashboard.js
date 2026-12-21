@@ -369,6 +369,22 @@ async function tampilPdf(k, area) {
 }
 
 // ---------- Latihan soal ----------
+// Kotak konfirmasi bergaya situs (pengganti confirm bawaan browser). Mengembalikan Promise<boolean>.
+function konfirmasi({ judul, teks, ya = 'Ya', batal = 'Batal' }) {
+  return new Promise((selesai) => {
+    const dlg = document.createElement('dialog');
+    dlg.className = 'konfirmasi';
+    const tutup = (v) => { dlg.close(); dlg.remove(); selesai(v); };
+    const btnYa = h('button', { type: 'button', class: 'btn', onclick: () => tutup(true) }, ya);
+    dlg.append(h('h3', {}, judul), h('p', { class: 'redup' }, teks),
+      h('div', { class: 'aksi-konfirmasi' }, h('button', { type: 'button', class: 'btn garis', onclick: () => tutup(false) }, batal), btnYa));
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); tutup(false); });          // tombol Esc
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) tutup(false); });         // klik di luar kotak
+    document.body.append(dlg);
+    dlg.showModal(); btnYa.focus();
+  });
+}
+
 const acak = (arr) => [...arr].sort(() => Math.random() - .5);
 const statusSoal = (id) => (S.jawab.has(id) ? (S.jawab.get(id) ? 'benar' : 'salah') : 'baru');
 
@@ -403,7 +419,7 @@ function daftarLatihan() {
       h('div', { class: 'aksi' }, ...(sudahAda
         ? [h('button', { class: 'btn kecil', onclick: () => halReview(set, judul) }, 'Review'),
            sisa.length ? h('button', { class: 'btn kecil garis', onclick: () => jalankan(acak(sisa), judul + ' (belum benar)') }, 'Kerjakan yang belum benar (' + sisa.length + ')') : null,
-           h('button', { class: 'btn kecil garis', onclick: () => { if (confirm('Mulai dari awal? Hasil terakhirmu untuk soal-soal ini akan diganti saat kamu menjawab lagi.')) jalankan(acak(set), judul); } }, 'Ulangi dari awal')]
+           h('button', { class: 'btn kecil garis', onclick: async () => { if (await konfirmasi({ judul: 'Ulangi dari awal?', teks: 'Hasil terakhirmu untuk soal-soal ini akan diganti saat kamu menjawab lagi. Jawaban yang sudah ada tetap bisa kamu lihat sampai saat itu.', ya: 'Ya, ulangi', batal: 'Batal' })) jalankan(acak(set), judul); } }, 'Ulangi dari awal')]
         : [h('button', { class: 'btn kecil', onclick: () => jalankan(acak(set), judul) }, 'Mulai')])));
   };
   const topik = [...new Set(pakai.map(s => s.topik))];

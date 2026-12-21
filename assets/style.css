@@ -230,3 +230,13 @@ input:focus,select:focus{outline:2px solid var(--ungu2);outline-offset:1px}
 .tag-kamu{margin-left:auto;flex:none;align-self:center;font-size:.72rem;padding:2px 9px;border-radius:99px;background:rgba(255,255,255,.14);color:var(--teks)}
 .ok-teks{color:var(--ok);font-size:.85rem;font-weight:600}
 .salah-teks{color:var(--salah);font-size:.85rem;font-weight:600}
+
+/* kotak konfirmasi */
+dialog.konfirmasi{border:1px solid var(--line);border-radius:var(--r);background:var(--s1);color:var(--teks);padding:24px;width:min(420px,calc(100vw - 32px));box-shadow:0 20px 60px rgba(0,0,0,.55);margin:auto}
+dialog.konfirmasi::backdrop{background:rgba(8,5,14,.7);backdrop-filter:blur(3px)}
+dialog.konfirmasi[open]{animation:muncul .16s ease-out}
+dialog.konfirmasi h3{margin:0 0 8px;font-size:1.15rem}
+dialog.konfirmasi p{margin:0 0 20px}
+.aksi-konfirmasi{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+@keyframes muncul{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){dialog.konfirmasi[open]{animation:none}}
