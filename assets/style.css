@@ -266,3 +266,19 @@ dialog.konfirmasi p{margin:0 0 20px}
 .playlist-isi{margin:10px 0 0 22px;padding-left:14px;border-left:2px solid var(--line)}
 @media(max-width:480px){.tumpuk{width:104px;margin-right:24px}.playlist-kepala{gap:12px;padding:12px}.playlist-isi{margin-left:8px;padding-left:8px}}
 .playlist-isi[hidden]{display:none}
+
+/* ukuran HP: kartu playlist & baris video lebih ringkas */
+.video-item .thumb{align-self:flex-start}
+@media(max-width:480px){
+  .video-item .thumb{width:96px}
+  .video-item .isi b{font-size:.92rem;line-height:1.3}
+  .video-item .isi small{font-size:.8rem}
+  .video-item .lencana-baris{margin-top:4px}
+  .video-item .badge{padding:2px 9px;font-size:.72rem}
+  .tumpuk{width:88px;margin:18px 20px 12px 0}
+  .tumpuk .jml{font-size:.62rem;padding:1px 5px;right:4px;bottom:4px}
+  .playlist-kepala .isi b{font-size:.98rem}
+  .playlist-kepala .isi small{font-size:.8rem}
+  .playlist-kepala .panah{font-size:1rem}
+  .playlist-isi{margin-left:6px;padding-left:8px}
+}
