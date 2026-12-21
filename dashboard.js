@@ -1,0 +1,588 @@
+// Dashboard anggota. Semua data dibatasi oleh aturan keamanan (RLS) di database.
+const MENU = [['beranda','🏠','Beranda'],['materi','📘','Materi'],['video','🎬','Video'],['latihan','✍️','Latihan'],['ebook','📚','E-book'],['akun','👤','Akun']];
+const IKON = { materi: '📘', video: '🎬', ebook: '📚' };
+const S = { user: null, member: null, konten: [], progres: new Map(), aktif: false, scroll: {}, soal: [], jawab: new Map(), kesulitan: 0, sid: null, sesiLain: false, pilih: new Map() };
+const TINGKAT = { 1: 'Mudah', 2: 'Sedang', 3: 'Sulit' };
+const isi = () => $('#isi');
+const ganti = (...anak) => isi().replaceChildren(...anak.flat().filter(Boolean));
+
+async function mulai() {
+  const { data: { user } } = await db.auth.getUser();
+  if (!user) { location.replace('../login/?next=dashboard'); return; }
+  S.user = user;
+  document.body.prepend(h('header', { class: 'atas' }, h('div', { class: 'wrap' },
+    h('a', { class: 'logo', href: '../' }, h('img', { src: '../assets/logo-192.png', alt: 'Logo UMT Academy', width: '40', height: '40' }), h('span', {}, 'UMT', h('b', {}, 'academy'))),
+    h('nav', { class: 'menu' }, h('a', { class: 'tautan', href: '../' }, 'Beranda situs'), h('button', { class: 'btn kecil garis', onclick: keluar }, 'Keluar')))));
+  $('#samping').append(...MENU.map(([k, i, t]) => h('a', { href: '#' + k, 'data-k': k }, h('span', { class: 'ik' }, i), t)));
+  const { data: { session } } = await db.auth.getSession();
+  S.sid = session ? idSesi(session) : null;
+  const { data: m } = await db.from('members').select('*').maybeSingle();
+  S.member = m || {};
+  S.sesiLain = !!(m && m.sesi_id && S.sid && m.sesi_id !== S.sid);
+  S.aktif = !S.sesiLain && !!(m && m.aktif_sampai && new Date(m.aktif_sampai) > new Date());
+  if (S.aktif) {
+    const [k, p] = await Promise.all([
+      db.from('konten').select('id,jenis,judul,deskripsi,kategori,urutan,tipe,sumber').order('urutan'),
+      db.from('progres').select('konten_id,selesai,terakhir_dibuka')
+    ]);
+    S.konten = k.data || [];
+    (p.data || []).forEach(r => S.progres.set(r.konten_id, r));
+  }
+  addEventListener('hashchange', arah);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') cekSesi(); });
+  setInterval(() => { if (document.visibilityState === 'visible') cekSesi(); }, 15000);
+  window.addEventListener('focus', cekSesi);
+  // kabar langsung dari server saat akun masuk di perangkat lain (butuh Realtime aktif; kalau belum, pengecekan tiap 15 detik tetap jalan)
+  try {
+    db.channel('sesi-' + user.id)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'members', filter: 'id=eq.' + user.id },
+        (p) => { const b = p && p.new; if (b && b.sesi_id && S.sid && b.sesi_id !== S.sid && !S.sesiLain) { S.sesiLain = true; S.aktif = false; arah(); } })
+      .subscribe();
+  } catch (e) { /* abaikan */ }
+  arah();
+}
+
+// Bila akun ini dipakai masuk di perangkat lain, sesi ini ditolak.
+async function cekSesi() {
+  if (S.sesiLain || !S.sid) return;
+  const { data } = await db.from('members').select('sesi_id').maybeSingle();
+  if (data && data.sesi_id && data.sesi_id !== S.sid) { S.sesiLain = true; S.aktif = false; arah(); }
+}
+
+function halSesiLain() {
+  ganti(h('div', { class: 'kotak kunci' }, h('div', { class: 'ik' }, '📱'),
+    h('h2', {}, 'Akunmu sedang dipakai di perangkat lain'),
+    h('p', { class: 'redup', style: 'margin:8px auto 18px;max-width:460px' }, 'Satu akun hanya untuk satu pengguna dan satu perangkat pada satu waktu. Ada yang baru masuk dengan akun ini di perangkat lain, jadi sesi di sini dihentikan. Kalau itu kamu, masuk lagi di sini. Kalau bukan kamu, segera ganti kata sandi.'),
+    h('div', { style: 'display:flex;gap:10px;justify-content:center;flex-wrap:wrap' },
+      h('button', { class: 'btn emas', onclick: async () => { await db.auth.signOut(); location.href = '../login/?next=dashboard'; } }, 'Keluar & masuk lagi'))));
+}
+
+function arah() {
+  const [k, id] = (location.hash.slice(1) || 'beranda').split('/');
+  document.querySelectorAll('.samping a').forEach(a => a.classList.toggle('on', a.dataset.k === (k === 'lihat' ? (S.konten.find(x => x.id === id) || {}).jenis : k)));
+  scrollTo(0, 0);
+  if (S.sesiLain) return halSesiLain();
+  if (k === 'akun') return halAkun();
+  if (k === 'beranda' || !MENU.some(m => m[0] === k) && k !== 'lihat') return halBeranda();
+  if (!S.aktif) return halKunci();
+  if (k === 'lihat') return halLihat(id);
+  if (k === 'latihan') return halLatihan();
+  return halDaftar(k);
+}
+
+function halKunci() {
+  const exp = S.member.aktif_sampai;
+  ganti(h('div', { class: 'kotak kunci' }, h('div', { class: 'ik' }, '🔒'),
+    h('h2', {}, exp ? 'Masa aksesmu sudah berakhir' : 'Akses belum aktif'),
+    h('p', { class: 'redup', style: 'margin:8px 0 18px' }, exp ? 'Berakhir pada ' + tanggal(exp) + '. Progres belajarmu tetap tersimpan.' : 'Pilih paket untuk membuka materi, video, dan latihan soal.'),
+    h('a', { class: 'btn emas', href: '../join/' }, exp ? 'Perpanjang akses' : 'Beli akses')));
+}
+
+async function hitung(tabel, saring) {
+  let q = db.from(tabel).select('*', { count: 'exact', head: true });
+  if (saring) q = saring(q);
+  const { count } = await q;
+  return count || 0;
+}
+
+async function halBeranda() {
+  const nama = (S.member.nama || S.user.email.split('@')[0]).split(' ')[0];
+  const sisa = S.aktif ? sisaHari(S.member.aktif_sampai) : 0;
+  const kotakStatus = S.aktif
+    ? h('div', { class: 'stat' }, h('b', {}, sisa + ' hari'), h('span', {}, 'sisa akses · sampai ' + tanggal(S.member.aktif_sampai)))
+    : h('div', { class: 'stat' }, h('b', {}, 'Belum aktif'), h('span', {}, 'Beli paket untuk mulai'));
+  ganti(h('h1', {}, 'Halo, ' + nama + ' 👋'), h('p', { class: 'redup' }, 'Selamat datang di UMT Academy.'));
+  if (!S.aktif) { isi().append(kotakStatus, h('div', { style: 'height:16px' }), h('div', { class: 'kotak kunci' }, h('p', { class: 'redup', style: 'margin-bottom:14px' }, 'Kamu belum punya paket aktif. Jika sudah membayar, tunggu verifikasi lalu muat ulang halaman ini.'), h('a', { class: 'btn emas', href: '../join/' }, 'Beli akses'))); return; }
+  const total = S.konten.length, selesai = [...S.progres.values()].filter(p => p.selesai).length;
+  const persen = total ? Math.round(selesai / total * 100) : 0;
+  const bar = h('i'); const stat = h('div', { class: 'statistik' }, kotakStatus,
+    h('div', { class: 'stat' }, h('b', {}, selesai + '/' + total), h('span', {}, 'materi & video selesai'), h('div', { class: 'bar' }, bar)));
+  isi().append(stat);
+  setTimeout(() => bar.style.width = persen + '%', 50);
+  const [dijawab, benar] = await Promise.all([hitung('jawaban'), hitung('jawaban', q => q.eq('benar', true))]);
+  stat.append(h('div', { class: 'stat' }, h('b', {}, dijawab), h('span', {}, 'soal dijawab')),
+    h('div', { class: 'stat' }, h('b', {}, dijawab ? Math.round(benar / dijawab * 100) + '%' : '-'), h('span', {}, 'jawaban benar')));
+  const terakhir = [...S.progres.values()].filter(p => p.terakhir_dibuka).sort((a, b) => b.terakhir_dibuka.localeCompare(a.terakhir_dibuka))[0];
+  const k = terakhir && S.konten.find(x => x.id === terakhir.konten_id);
+  const lanjut = k || S.konten.find(x => !(S.progres.get(x.id) || {}).selesai);
+  if (lanjut) isi().append(h('h3', { style: 'margin:8px 0 10px' }, k ? 'Lanjutkan belajar' : 'Mulai belajar'), barisItem(lanjut));
+  isi().append(h('h3', { style: 'margin:24px 0 10px' }, 'Pintasan'),
+    h('div', { class: 'grid g3' }, ...MENU.slice(1, 5).map(([a, i, t]) => h('a', { class: 'kartu', href: '#' + a, style: 'color:var(--teks)' }, h('div', { class: 'ikon' }, i), h('h3', {}, t)))));
+}
+
+const bukaKonten = (k) => { S.scroll[k.jenis] = scrollY; location.hash = 'lihat/' + k.id; };
+
+function barisVideo(k, no) {
+  const p = S.progres.get(k.id);
+  const v = k.tipe === 'youtube' ? idYoutube(k.sumber) : null;
+  return h('button', { class: 'item video-item', onclick: () => bukaKonten(k) },
+    h('span', { class: 'thumb' }, v ? h('img', { src: 'https://i.ytimg.com/vi/' + v + '/mqdefault.jpg', alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : '🎬', h('span', { class: 'putar' }, '▶')),
+    h('span', { class: 'isi' }, h('b', {}, (no ? no + '. ' : '') + k.judul), k.deskripsi ? h('small', {}, k.deskripsi) : null,
+      p && p.selesai ? h('span', { class: 'lencana-baris' }, h('span', { class: 'badge ok' }, 'Selesai')) : p ? h('span', { class: 'lencana-baris' }, h('span', { class: 'badge buka' }, 'Dibuka')) : null));
+}
+
+function barisItem(k, no) {
+  const p = S.progres.get(k.id);
+  return h('button', { class: 'item', onclick: () => bukaKonten(k) },
+    h('span', { class: 'ik' }, IKON[k.jenis] || '📄'),
+    h('span', { class: 'isi' }, h('b', {}, (no ? no + '. ' : '') + k.judul), k.deskripsi ? h('small', {}, k.deskripsi) : null),
+    p && p.selesai ? h('span', { class: 'badge ok' }, 'Selesai') : p ? h('span', { class: 'badge buka' }, 'Dibuka') : null);
+}
+
+// Urutan yang sama dengan yang tampil di daftar (dikelompokkan per kategori) dipakai untuk tombol sebelumnya/berikutnya.
+function kelompok(jenis, daftar) {
+  const grup = new Map();
+  (daftar || S.konten.filter(k => k.jenis === jenis)).forEach(k => {
+    const n = k.kategori || 'Umum';
+    if (!grup.has(n)) grup.set(n, []);
+    grup.get(n).push(k);
+  });
+  return grup;
+}
+const urutanTampil = (jenis) => [...kelompok(jenis).values()].flat();
+
+// Kartu playlist: satu kartu per kategori, thumbnail bertumpuk (3D), klik untuk membuka daftar video berurutan.
+const bukaPlaylist = new Set();
+function kartuPlaylist(nama, arr, sel, terbuka) {
+  const v = arr[0].tipe === 'youtube' ? idYoutube(arr[0].sumber) : null;
+  const lanjut = arr.find(k => !(S.progres.get(k.id) || {}).selesai);
+  const buka = terbuka || bukaPlaylist.has(nama);
+  const isi = h('div', { class: 'daftar playlist-isi', hidden: !buka }, arr.map((k, i) => barisVideo(k, i + 1)));
+  const panah = h('span', { class: 'panah' }, '▾');
+  const kepala = h('button', { class: 'item playlist-kepala', 'aria-expanded': String(buka) },
+    h('span', { class: 'tumpuk' + (arr.length > 2 ? ' t3' : arr.length > 1 ? ' t2' : '') },
+      h('span', { class: 'lapis l2' }), h('span', { class: 'lapis l1' }),
+      h('span', { class: 'thumb' }, v ? h('img', { src: 'https://i.ytimg.com/vi/' + v + '/mqdefault.jpg', alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : '🎬',
+        h('span', { class: 'jml' }, '☰ ' + arr.length))),
+    h('span', { class: 'isi' }, h('b', {}, nama),
+      h('small', {}, arr.length + ' video · ' + sel + '/' + arr.length + ' selesai'),
+      h('span', { class: 'lencana-baris' }, sel === arr.length ? h('span', { class: 'badge ok' }, 'Selesai') : sel ? h('span', { class: 'badge buka' }, 'Lanjut: video ' + (arr.indexOf(lanjut) + 1)) : null)),
+    panah);
+  kepala.classList.toggle('terbuka', buka);
+  kepala.onclick = () => {
+    const b = isi.hidden; isi.hidden = !b; kepala.classList.toggle('terbuka', b);
+    kepala.setAttribute('aria-expanded', String(b)); b ? bukaPlaylist.add(nama) : bukaPlaylist.delete(nama);
+  };
+  return h('div', { class: 'playlist' }, kepala, isi);
+}
+
+function halDaftar(jenis) {
+  const judul = { materi: 'Materi', video: 'Video pembelajaran', ebook: 'E-book' }[jenis];
+  const daftar = S.konten.filter(k => k.jenis === jenis);
+  const selesaiN = daftar.filter(k => (S.progres.get(k.id) || {}).selesai).length;
+  const kotak = h('div', {});
+  const cari = h('input', { type: 'search', placeholder: 'Cari…', 'aria-label': 'Cari' });
+  const gambar = () => {
+    const q = cari.value.toLowerCase();
+    const hasil = daftar.filter(k => (k.judul + ' ' + (k.deskripsi || '')).toLowerCase().includes(q));
+    kotak.replaceChildren();
+    if (!hasil.length) { kotak.append(h('p', { class: 'redup' }, daftar.length ? 'Tidak ada yang cocok.' : 'Belum ada konten di bagian ini.')); return; }
+    let no = 0;
+    kelompok(jenis, hasil).forEach((arr, nama) => {
+      const sel = arr.filter(k => (S.progres.get(k.id) || {}).selesai).length;
+      if (jenis === 'video') { kotak.append(kartuPlaylist(nama, arr, sel, !!q)); return; }
+      kotak.append(h('div', { class: 'kat' }, nama + ' · ' + sel + '/' + arr.length + ' selesai'), h('div', { class: 'daftar' }, arr.map(k => barisItem(k, q ? 0 : ++no))));
+    });
+  };
+  cari.addEventListener('input', gambar);
+  ganti(h('h1', {}, judul), daftar.length ? h('p', { class: 'redup' }, selesaiN + ' dari ' + daftar.length + ' selesai') : null, h('div', { class: 'alat' }, cari), kotak); gambar();
+  scrollTo(0, S.scroll[jenis] || 0);
+}
+
+async function simpanProgres(id, selesai) {
+  const baris = { user_id: S.user.id, konten_id: id };
+  if (selesai) baris.selesai = true; else baris.terakhir_dibuka = new Date().toISOString();
+  const { error } = await db.from('progres').upsert(baris, { onConflict: 'user_id,konten_id' });
+  if (!error) S.progres.set(id, { ...(S.progres.get(id) || {}), konten_id: id, ...baris });
+  return !error;
+}
+
+async function halLihat(id) {
+  const k = S.konten.find(x => x.id === id);
+  if (!k) return halDaftar('materi');
+  const semua = urutanTampil(k.jenis);
+  const perKat = k.jenis === 'video';               // video: sebelumnya/berikutnya hanya di dalam satu kategori
+  const urut = perKat ? semua.filter(x => (x.kategori || 'Umum') === (k.kategori || 'Umum')) : semua;
+  const i = urut.findIndex(x => x.id === id);
+  const sebelum = urut[i - 1], sesudah = urut[i + 1];
+  const katBerikut = perKat && !sesudah ? semua[semua.indexOf(urut[urut.length - 1]) + 1] : null;   // video pertama kategori berikutnya
+  const area = h('div', { class: 'penampil' }, h('p', { class: 'redup' }, 'Memuat…'));
+  const bars = [];
+  const sudah = () => !!(S.progres.get(id) || {}).selesai;
+  const lanjutKe = async () => {
+    if (sesudah) { location.hash = 'lihat/' + sesudah.id; return; }
+    if (katBerikut) {
+      const ya = await konfirmasi({ judul: 'Ini video terakhir di kategori ' + (k.kategori || 'Umum'),
+        teks: 'Berikutnya kamu akan masuk ke kategori ' + (katBerikut.kategori || 'Umum') + ', mulai dari video pertama: "' + katBerikut.judul + '".',
+        ya: 'Lanjut ke kategori ' + (katBerikut.kategori || 'Umum'), batal: 'Tetap di sini' });
+      if (ya) { location.hash = 'lihat/' + katBerikut.id; return; }
+      perbarui(); return;
+    }
+    location.hash = k.jenis;
+  };
+  const buatBar = () => {
+    const tSelesai = h('button', { class: 'btn kecil garis' }, '');
+    const tLanjut = h('button', { class: 'btn kecil emas' }, '');
+    const sebelumnya = sebelum
+      ? h('a', { class: 'btn kecil garis', href: '#lihat/' + sebelum.id }, '← Sebelumnya')
+      : h('span', {});
+    tSelesai.onclick = async () => { tSelesai.disabled = true; await simpanProgres(id, true); perbarui(); };
+    tLanjut.onclick = async () => { tLanjut.disabled = true; if (!sudah()) await simpanProgres(id, true); perbarui(); await lanjutKe(); };
+    const el = h('div', { class: 'nav-materi' }, sebelumnya, h('div', { class: 'tengah' }, tSelesai, tLanjut));
+    bars.push({ tSelesai, tLanjut });
+    return el;
+  };
+  const perbarui = () => bars.forEach(({ tSelesai, tLanjut }) => {
+    tSelesai.textContent = sudah() ? '✓ Sudah selesai' : 'Tandai selesai';
+    tSelesai.disabled = sudah();
+    tLanjut.disabled = false;
+    tLanjut.textContent = sesudah ? (sudah() ? 'Berikutnya →' : 'Selesai & lanjut →') : katBerikut ? (sudah() ? 'Kategori berikutnya →' : 'Selesai & kategori berikutnya →') : (sudah() ? 'Kembali ke daftar' : 'Selesai & kembali');
+  });
+  const bingkai = h('div', { class: 'bingkai' });
+  const tutup = () => { bingkai.classList.remove('penuh'); document.body.style.overflow = ''; };
+  const buka = () => {
+    bingkai.classList.add('penuh'); document.body.style.overflow = 'hidden';
+    window.addEventListener('hashchange', tutup, { once: true });
+  };
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && bingkai.classList.contains('penuh')) tutup(); });
+  const bilahPenuh = h('div', { class: 'penuh-bar' }, h('strong', {}, k.judul),
+    h('button', { class: 'btn kecil emas', onclick: tutup }, '✕ Perkecil layar'));
+  bingkai.append(bilahPenuh, area);
+  const penuh = h('button', { class: 'btn kecil garis', onclick: buka }, '⛶ Layar penuh');
+  ganti(
+    h('div', { class: 'jejak' },
+      h('a', { href: '#' + k.jenis, class: 'btn kecil garis' }, '← Daftar ' + ({ materi: 'materi', video: 'video', ebook: 'e-book' }[k.jenis])),
+      h('span', { class: 'redup' }, (perKat ? (k.kategori || 'Umum') + ' · ' : '') + (perKat ? 'video ' : '') + (i + 1) + ' dari ' + urut.length)),
+    h('h1', { style: 'margin:16px 0 8px' }, k.judul),
+    k.kategori ? h('span', { class: 'badge' }, k.kategori) : null,
+    k.deskripsi ? h('p', { class: 'redup', style: 'margin-top:8px' }, k.deskripsi) : null,
+    h('div', { style: 'margin:16px 0 12px' }, buatBar()),
+    k.tipe === 'youtube' ? null : h('div', { class: 'alat-penuh' }, penuh),
+    bingkai,
+    h('div', { style: 'margin:18px 0' }, buatBar()));
+  perbarui();
+  simpanProgres(id, false);
+  try {
+    if (k.tipe === 'youtube') {
+      const v = idYoutube(k.sumber); if (!v) throw new Error('ID video tidak valid');
+      area.replaceChildren(h('div', { class: 'video' }, h('iframe', { src: 'https://www.youtube-nocookie.com/embed/' + v, title: k.judul, allowfullscreen: true, allow: 'encrypted-media;picture-in-picture' })));
+    } else if (k.tipe === 'drive') {
+      const d = idDrive(k.sumber); if (!d) throw new Error('ID file tidak valid');
+      area.replaceChildren(h('iframe', { class: 'materi', src: 'https://drive.google.com/file/d/' + d + '/preview', title: k.judul, allowfullscreen: true }));
+    } else if (k.tipe === 'r2') {
+      await tampilPdf(k, area);
+    } else {
+      const { data, error } = await db.storage.from('materi-pro').download(k.sumber);
+      if (error) throw error;
+      area.replaceChildren(h('iframe', { class: 'materi', sandbox: 'allow-scripts', title: k.judul, srcdoc: await data.text(), allowfullscreen: true }));
+    }
+  } catch (e) { area.replaceChildren(h('p', { class: 'err' }, 'Konten tidak bisa dimuat: ' + (e.message || 'coba lagi nanti.'))); }
+}
+
+// ---------- PDF tertutup (Cloudflare R2 lewat Worker) ----------
+let pdfjsMuat = null;
+function muatPdfJs() {
+  if (pdfjsMuat) return pdfjsMuat;
+  const V = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  pdfjsMuat = new Promise((ok, gagal) => {
+    const s = document.createElement('script'); s.src = V + 'pdf.min.js';
+    s.onload = async () => {
+      try {
+        const t = await (await fetch(V + 'pdf.worker.min.js')).text();
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([t], { type: 'text/javascript' }));
+        ok(window.pdfjsLib);
+      } catch (e) { gagal(e); }
+    };
+    s.onerror = () => gagal(new Error('Penampil PDF tidak bisa dimuat'));
+    document.head.appendChild(s);
+  });
+  pdfjsMuat.catch(() => { pdfjsMuat = null; });
+  return pdfjsMuat;
+}
+
+async function tampilPdf(k, area) {
+  const u = new URL(k.sumber);
+  if (u.protocol !== 'https:') throw new Error('Alamat PDF tidak valid');
+  const [lib, { data: { session } }] = await Promise.all([muatPdfJs(), db.auth.getSession()]);
+  if (!session) throw new Error('Silakan masuk lagi');
+  const res = await fetch(u.href, { headers: { Authorization: 'Bearer ' + session.access_token } });
+  if (!res.ok) { let m = ''; try { m = (await res.json()).error; } catch (e) { /* abaikan */ } throw new Error(m || 'PDF tidak bisa dibuka'); }
+  const pdf = await lib.getDocument({ data: new Uint8Array(await res.arrayBuffer()) }).promise;
+  addEventListener('hashchange', () => pdf.destroy(), { once: true });
+
+  const gulung = h('div', { class: 'pdf-gulung' });
+  const nama = 'UMT Academy · ' + ((S.user && S.user.email) || '');
+  const tanda = h('div', { class: 'pdf-tanda', 'aria-hidden': 'true' }, Array.from({ length: 80 }, () => h('span', {}, nama)));
+  const kotakPdf = h('div', { class: 'pdf-kotak' }, gulung, tanda, h('div', { class: 'pdf-hal-info' }, ''));
+  kotakPdf.addEventListener('contextmenu', (e) => e.preventDefault());
+  area.replaceChildren(kotakPdf);
+
+  const info = kotakPdf.querySelector('.pdf-hal-info');
+  const halaman = [];
+  for (let n = 1; n <= pdf.numPages; n++) {
+    const p = await pdf.getPage(n);
+    const v1 = p.getViewport({ scale: 1 });
+    const kotakHal = h('div', { class: 'pdf-hal', style: 'aspect-ratio:' + v1.width + '/' + v1.height }, h('span', { class: 'redup' }, 'Halaman ' + n));
+    gulung.append(kotakHal);
+    halaman.push({ n, p, kotakHal, sudah: false });
+  }
+  // zoom: hanya aktif di mode layar penuh (tombol, cubit dua jari, Ctrl+scroll / cubit trackpad)
+  const ZMIN = 0.5, ZMAX = 3;
+  let z = 1, tunda = 0;
+  const penuhAktif = () => { const bk = kotakPdf.closest('.bingkai'); return !!(bk && bk.classList.contains('penuh')); };
+  const lebarDasar = () => Math.max(200, Math.min(gulung.clientWidth - 20, 1100));
+  const terapkan = () => {
+    const w = Math.round(lebarDasar() * z);
+    halaman.forEach(it => { it.kotakHal.style.width = z === 1 ? '' : w + 'px'; it.kotakHal.style.maxWidth = z === 1 ? '' : 'none'; });
+  };
+  const gambar = async (it) => {
+    if (it.sudah) return; it.sudah = true;
+    const mine = it.v = (it.v || 0) + 1;
+    const cssW = lebarDasar() * z;
+    const v1 = it.p.getViewport({ scale: 1 });
+    const px = Math.min(cssW * Math.min(window.devicePixelRatio || 1, 2), 3200);
+    const vp = it.p.getViewport({ scale: px / v1.width });
+    const c = document.createElement('canvas'); c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+    await it.p.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    if (it.v !== mine || !it.sudah) { c.width = c.height = 0; return; }
+    it.kotakHal.replaceChildren(c);
+  };
+  const lepas = (it) => { // buang gambar halaman yang jauh dari layar agar memori tidak membengkak
+    it.sudah = false; it.v = (it.v || 0) + 1;
+    const c = it.kotakHal.querySelector('canvas'); if (c) { c.width = c.height = 0; }
+    it.kotakHal.replaceChildren(h('span', { class: 'redup' }, 'Halaman ' + it.n));
+  };
+  const io = new IntersectionObserver((es) => es.forEach(e => {
+    const it = halaman.find(x => x.kotakHal === e.target); if (!it) return;
+    if (e.isIntersecting) gambar(it).catch(() => { it.sudah = false; });
+    else if (it.sudah) lepas(it);
+  }), { root: gulung, rootMargin: '900px 0px' });
+  halaman.forEach(it => io.observe(it.kotakHal));
+  const gambarUlang = () => halaman.forEach(it => { it.sudah = false; it.v = (it.v || 0) + 1; io.unobserve(it.kotakHal); io.observe(it.kotakHal); });
+
+  const label = h('button', { class: 'pdf-zoom-label', title: 'Kembali ke 100%', onclick: () => setZoom(1) }, '100%');
+  const setZoom = (nz, fx = .5, fy = .5) => {
+    nz = Math.min(ZMAX, Math.max(ZMIN, Math.round(nz * 100) / 100));
+    if (nz === z) return;
+    const px = (gulung.scrollLeft + gulung.clientWidth * fx) / (gulung.scrollWidth || 1);
+    const py = (gulung.scrollTop + gulung.clientHeight * fy) / (gulung.scrollHeight || 1);
+    z = nz; terapkan();
+    gulung.scrollLeft = px * gulung.scrollWidth - gulung.clientWidth * fx;
+    gulung.scrollTop = py * gulung.scrollHeight - gulung.clientHeight * fy;
+    label.textContent = Math.round(z * 100) + '%';
+    clearTimeout(tunda); tunda = setTimeout(gambarUlang, 200);
+  };
+  kotakPdf.append(h('div', { class: 'pdf-zoom' },
+    h('button', { title: 'Perkecil', onclick: () => setZoom(z / 1.25) }, '−'), label,
+    h('button', { title: 'Perbesar', onclick: () => setZoom(z * 1.25) }, '+')));
+
+  gulung.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey || !penuhAktif()) return;
+    e.preventDefault();
+    const r = gulung.getBoundingClientRect();
+    setZoom(z * Math.exp(-e.deltaY * 0.01), (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+  }, { passive: false });
+  let p0 = null;
+  const jarak = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  gulung.addEventListener('touchstart', (e) => { if (e.touches.length === 2 && penuhAktif()) p0 = { d: jarak(e.touches), z }; }, { passive: true });
+  gulung.addEventListener('touchmove', (e) => {
+    if (!p0 || e.touches.length !== 2) return;
+    e.preventDefault();
+    const r = gulung.getBoundingClientRect();
+    const cx = ((e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left) / r.width;
+    const cy = ((e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top) / r.height;
+    setZoom(p0.z * jarak(e.touches) / p0.d, cx, cy);
+  }, { passive: false });
+  gulung.addEventListener('touchend', (e) => { if (e.touches.length < 2) p0 = null; }, { passive: true });
+  addEventListener('resize', () => { if (z !== 1) terapkan(); });
+  const bk = kotakPdf.closest('.bingkai');
+  if (bk) new MutationObserver(() => { if (!bk.classList.contains('penuh') && z !== 1) setZoom(1); }).observe(bk, { attributes: true, attributeFilter: ['class'] });
+
+  const tunjuk = () => {
+    const tengah = gulung.scrollTop + gulung.clientHeight / 3;
+    let ada = halaman[0];
+    for (const it of halaman) { if (it.kotakHal.offsetTop <= tengah) ada = it; else break; }
+    info.textContent = 'Halaman ' + ada.n + ' / ' + pdf.numPages;
+  };
+  gulung.addEventListener('scroll', tunjuk, { passive: true }); tunjuk();
+}
+
+// ---------- Latihan soal ----------
+// Kotak konfirmasi bergaya situs (pengganti confirm bawaan browser). Mengembalikan Promise<boolean>.
+function konfirmasi({ judul, teks, ya = 'Ya', batal = 'Batal' }) {
+  return new Promise((selesai) => {
+    const dlg = document.createElement('dialog');
+    dlg.className = 'konfirmasi';
+    const tutup = (v) => { dlg.close(); dlg.remove(); selesai(v); };
+    const btnYa = h('button', { type: 'button', class: 'btn', onclick: () => tutup(true) }, ya);
+    dlg.append(h('h3', {}, judul), h('p', { class: 'redup' }, teks),
+      h('div', { class: 'aksi-konfirmasi' }, h('button', { type: 'button', class: 'btn garis', onclick: () => tutup(false) }, batal), btnYa));
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); tutup(false); });          // tombol Esc
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) tutup(false); });         // klik di luar kotak
+    document.body.append(dlg);
+    dlg.showModal(); btnYa.focus();
+  });
+}
+
+const acak = (arr) => [...arr].sort(() => Math.random() - .5);
+const statusSoal = (id) => (S.jawab.has(id) ? (S.jawab.get(id) ? 'benar' : 'salah') : 'baru');
+
+async function halLatihan() {
+  ganti(h('h1', {}, 'Latihan soal'), h('p', { class: 'redup' }, 'Memuat soal…'));
+  const [a, b] = await Promise.all([
+    db.from('soal').select('id,topik,kesulitan,pertanyaan,pilihan'),
+    db.from('jawaban').select('soal_id,benar,dijawab')
+  ]);
+  if (a.error) { ganti(h('h1', {}, 'Latihan soal'), h('p', { class: 'err' }, 'Soal tidak bisa dimuat. Coba muat ulang halaman.')); return; }
+  S.soal = a.data || [];
+  S.jawab = new Map((b.data || []).map(r => [r.soal_id, r.benar]));
+  S.pilih = new Map((b.data || []).map(r => [r.soal_id, r.dijawab]));
+  daftarLatihan();
+}
+
+function daftarLatihan() {
+  const pakai = S.soal.filter(s => !S.kesulitan || s.kesulitan === S.kesulitan);
+  const totalBenar = S.soal.filter(s => statusSoal(s.id) === 'benar').length;
+  const chips = h('div', { class: 'chips' }, [[0, 'Semua tingkat'], [1, 'Mudah'], [2, 'Sedang'], [3, 'Sulit']].map(([n, t]) =>
+    h('button', { class: 'chip' + (S.kesulitan === n ? ' on' : ''), onclick: () => { S.kesulitan = n; daftarLatihan(); } }, t)));
+  const kartu = (judul, set) => {
+    const benar = set.filter(s => statusSoal(s.id) === 'benar').length;
+    const salah = set.filter(s => statusSoal(s.id) === 'salah').length;
+    const baru = set.length - benar - salah;
+    const sisa = set.filter(s => statusSoal(s.id) !== 'benar');
+    const sudahAda = benar + salah > 0;
+    const bar = h('i'); setTimeout(() => bar.style.width = (set.length ? Math.round(benar / set.length * 100) : 0) + '%', 50);
+    return h('div', { class: 'kartu topik' }, h('h3', {}, judul),
+      h('div', { class: 'meta' }, (baru === 0 && set.length ? '✓ Selesai · ' : '') + set.length + ' soal · ' + benar + ' benar' + (salah ? ' · ' + salah + ' salah' : '') + (baru ? ' · ' + baru + ' belum' : '')),
+      h('div', { class: 'bar' }, bar),
+      h('div', { class: 'aksi' }, ...(sudahAda
+        ? [h('button', { class: 'btn kecil', onclick: () => halReview(set, judul) }, 'Review'),
+           sisa.length ? h('button', { class: 'btn kecil garis', onclick: () => jalankan(acak(sisa), judul + ' (belum benar)') }, 'Kerjakan yang belum benar (' + sisa.length + ')') : null,
+           h('button', { class: 'btn kecil garis', onclick: async () => { if (await konfirmasi({ judul: 'Ulangi dari awal?', teks: 'Hasil terakhirmu untuk soal-soal ini akan diganti saat kamu menjawab lagi. Jawaban yang sudah ada tetap bisa kamu lihat sampai saat itu.', ya: 'Ya, ulangi', batal: 'Batal' })) jalankan(acak(set), judul); } }, 'Ulangi dari awal')]
+        : [h('button', { class: 'btn kecil', onclick: () => jalankan(acak(set), judul) }, 'Mulai')])));
+  };
+  const topik = [...new Set(pakai.map(s => s.topik))];
+  ganti(h('h1', {}, 'Latihan soal'),
+    h('p', { class: 'redup' }, S.soal.length ? totalBenar + ' dari ' + S.soal.length + ' soal sudah kamu jawab benar. Hasil terakhir tiap soal disimpan.' : 'Belum ada soal.'),
+    S.soal.length ? h('div', { class: 'alat' }, chips) : null,
+    pakai.length ? h('div', { class: 'grid g2', style: 'margin-top:8px' }, [kartu('Semua topik', pakai), ...topik.map(t => kartu(t, pakai.filter(s => s.topik === t)))])
+      : h('p', { class: 'redup', style: 'margin-top:12px' }, 'Tidak ada soal di tingkat ini.'));
+}
+
+function jalankan(set, judul) {
+  let i = 0; const salah = [];
+  const hasil = () => {
+    const benar = set.length - salah.length, persen = Math.round(benar / set.length * 100);
+    ganti(h('h1', {}, 'Selesai 🎉'), h('div', { class: 'kotak kunci' }, h('div', { class: 'ik' }, persen === 100 ? '🏆' : persen >= 60 ? '👍' : '💪'),
+      h('h2', {}, benar + ' dari ' + set.length + ' benar (' + persen + '%)'),
+      h('p', { class: 'redup' }, judul),
+      h('div', { style: 'margin-top:16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap' },
+        salah.length ? h('button', { class: 'btn', onclick: () => jalankan(acak(salah), judul + ' (ulang)') }, 'Ulangi yang salah (' + salah.length + ')') : null,
+        h('button', { class: salah.length ? 'btn garis' : 'btn', onclick: () => halReview(set, judul) }, 'Review jawaban'),
+        h('button', { class: 'btn garis', onclick: daftarLatihan }, 'Kembali ke daftar'))),
+      salah.length ? h('div', { style: 'margin-top:18px' }, h('h3', { style: 'margin-bottom:8px' }, 'Perlu diulang'), h('div', { class: 'daftar' }, salah.map(s => h('div', { class: 'item', style: 'cursor:default' }, h('span', { class: 'isi' }, s.pertanyaan))))) : null);
+  };
+  const tampil = () => {
+    if (i >= set.length) return hasil();
+    const s = set[i];
+    const bahas = h('div'); const lanjut = h('button', { class: 'btn', hidden: true }, i + 1 === set.length ? 'Lihat hasil' : 'Soal berikutnya →');
+    lanjut.onclick = () => { i++; tampil(); };
+    const tombol = s.pilihan.map((teks, idx) => {
+      const btn = h('button', { type: 'button' }, h('span', { class: 'huruf' }, 'ABCDEFGH'[idx] || idx + 1), h('span', { class: 'teks' }, teks));
+      btn.addEventListener('click', async () => {
+        tombol.forEach(b => b.disabled = true); btn.classList.add('menunggu');
+        const { data, error } = await db.rpc('periksa_jawaban', { p_soal: s.id, p_indeks: idx });
+        btn.classList.remove('menunggu');
+        if (error) { bahas.replaceChildren(h('p', { class: 'err' }, pesanError(error))); tombol.forEach(b => b.disabled = false); cekSesi(); return; }
+        opsi.classList.add('selesai');
+        tombol[data.kunci] && tombol[data.kunci].classList.add('benar');
+        if (!data.benar) { btn.classList.add('salah'); salah.push(s); }
+        S.jawab.set(s.id, data.benar); S.pilih.set(s.id, idx);
+        bahas.replaceChildren(h('div', { class: 'bahas ' + (data.benar ? 'ok' : 'no') },
+          h('b', {}, data.benar ? '✓ Benar!' : '✗ Kurang tepat. Jawaban yang benar: ' + ('ABCDEFGH'[data.kunci] || data.kunci + 1)),
+          h('p', {}, data.pembahasan || 'Pembahasan untuk soal ini belum tersedia.')));
+        lanjut.hidden = false; lanjut.focus();
+      });
+      return btn;
+    });
+    const opsi = h('div', { class: 'opsi' }, tombol);
+    const bar = h('i'); setTimeout(() => bar.style.width = (i / set.length * 100) + '%', 30);
+    ganti(h('div', { class: 'jejak' }, h('button', { class: 'btn kecil garis', onclick: daftarLatihan }, '← Daftar latihan'),
+      h('span', { class: 'redup' }, judul + ' · soal ' + (i + 1) + ' dari ' + set.length)),
+      h('div', { class: 'bar', style: 'margin:10px 0 14px' }, bar),
+      h('div', { class: 'kotak soal' },
+        h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, h('span', { class: 'badge' }, s.topik), h('span', { class: 'badge' }, TINGKAT[s.kesulitan] || '')),
+        h('div', { class: 'tanya' }, s.pertanyaan), opsi, bahas, h('div', { style: 'margin-top:14px' }, lanjut)));
+  };
+  tampil();
+}
+
+// Review: lihat kembali jawabanmu, jawaban benar, dan pembahasan (hanya baca)
+async function halReview(set, judul, hanyaSalah = false) {
+  const dijawab = set.filter(s => S.jawab.has(s.id));
+  ganti(h('div', { class: 'jejak' }, h('button', { class: 'btn kecil garis', onclick: daftarLatihan }, '← Daftar latihan'), h('span', { class: 'redup' }, judul)),
+    h('p', { class: 'redup', style: 'margin-top:14px' }, 'Memuat review…'));
+  const { data, error } = await db.rpc('ambil_review', { p_ids: dijawab.map(s => s.id) });
+  if (error) { ganti(h('div', { class: 'jejak' }, h('button', { class: 'btn kecil garis', onclick: daftarLatihan }, '← Daftar latihan')), h('p', { class: 'err', style: 'margin-top:14px' }, pesanError(error))); cekSesi(); return; }
+  const kunci = new Map((data || []).map(r => [r.soal_id, r]));
+  const benarN = dijawab.filter(s => S.jawab.get(s.id)).length;
+  const tampilkan = dijawab.filter(s => !hanyaSalah || !S.jawab.get(s.id));
+  const huruf = (n) => 'ABCDEFGH'[n] || String(n + 1);
+  const chips = h('div', { class: 'chips' },
+    h('button', { class: 'chip' + (hanyaSalah ? '' : ' on'), onclick: () => halReviewUlang(false) }, 'Semua (' + dijawab.length + ')'),
+    h('button', { class: 'chip' + (hanyaSalah ? ' on' : ''), onclick: () => halReviewUlang(true) }, 'Yang salah (' + (dijawab.length - benarN) + ')'));
+  const halReviewUlang = (v) => halReview(set, judul, v);
+  const kartuSoal = (s, no) => {
+    const k = kunci.get(s.id) || {}, pilih = S.pilih.get(s.id), benar = S.jawab.get(s.id);
+    const opsi = h('div', { class: 'opsi selesai' }, s.pilihan.map((teks, idx) => {
+      const cls = idx === k.kunci ? 'benar' : (idx === pilih ? 'salah' : '');
+      return h('button', { type: 'button', disabled: true, class: cls },
+        h('span', { class: 'huruf' }, huruf(idx)), h('span', { class: 'teks' }, teks),
+        idx === pilih ? h('span', { class: 'tag-kamu' }, 'Jawabanmu') : null);
+    }));
+    return h('div', { class: 'kotak soal', style: 'margin-bottom:14px' },
+      h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' },
+        h('span', { class: 'badge' }, 'Soal ' + no), h('span', { class: 'badge' }, s.topik), h('span', { class: 'badge' }, TINGKAT[s.kesulitan] || ''),
+        h('span', { class: benar ? 'ok-teks' : 'salah-teks' }, benar ? '✓ Benar' : '✗ Salah')),
+      h('div', { class: 'tanya' }, s.pertanyaan), opsi,
+      h('div', { class: 'bahas ' + (benar ? 'ok' : 'no') },
+        h('b', {}, 'Pembahasan'),
+        h('p', {}, k.pembahasan || 'Pembahasan untuk soal ini belum tersedia.')));
+  };
+  ganti(h('div', { class: 'jejak' }, h('button', { class: 'btn kecil garis', onclick: daftarLatihan }, '← Daftar latihan'), h('span', { class: 'redup' }, judul)),
+    h('h1', { style: 'margin:14px 0 4px' }, 'Review jawaban'),
+    h('p', { class: 'redup' }, benarN + ' dari ' + dijawab.length + ' soal yang sudah kamu jawab benar. Ini hasil terakhirmu.'),
+    dijawab.length ? h('div', { class: 'alat' }, chips) : null,
+    dijawab.length ? null : h('p', { class: 'redup' }, 'Belum ada soal yang dijawab.'),
+    tampilkan.length || !dijawab.length ? null : h('p', { class: 'redup' }, 'Tidak ada jawaban yang salah. Bagus! 🎉'),
+    h('div', {}, tampilkan.map((s, i) => kartuSoal(s, dijawab.indexOf(s) + 1))),
+    h('div', { style: 'margin:10px 0 20px;display:flex;gap:10px;flex-wrap:wrap' },
+      h('button', { class: 'btn garis', onclick: daftarLatihan }, 'Kembali ke daftar'),
+      benarN < dijawab.length ? h('button', { class: 'btn', onclick: () => jalankan(acak(dijawab.filter(x => !S.jawab.get(x.id))), judul + ' (ulang)') }, 'Ulangi yang salah') : null));
+}
+
+async function halAkun() {
+  ganti(h('h1', {}, 'Akun'));
+  const m = S.member;
+  isi().append(h('div', { class: 'kotak', style: 'margin:16px 0' },
+    h('div', { class: 'baris' }, h('span', { class: 'redup' }, 'Nama'), h('b', {}, m.nama || '-')),
+    h('div', { class: 'baris' }, h('span', { class: 'redup' }, 'Email'), h('b', {}, S.user.email)),
+    h('div', { class: 'baris' }, h('span', { class: 'redup' }, 'Status'), h('b', {}, S.aktif ? 'Aktif sampai ' + tanggal(m.aktif_sampai) : 'Belum aktif')),
+    h('div', { style: 'margin-top:12px' }, h('a', { class: 'btn kecil emas', href: '../join/' }, S.aktif ? 'Perpanjang akses' : 'Beli akses'))));
+  const riwayat = h('div', { class: 'kotak', style: 'margin-bottom:16px' }, h('h3', {}, 'Riwayat pesanan'), h('p', { class: 'redup' }, 'Memuat…'));
+  isi().append(riwayat);
+  const { data } = await db.from('pesanan').select('kode,paket,harga,status,dibuat').order('dibuat', { ascending: false });
+  riwayat.replaceChildren(h('h3', { style: 'margin-bottom:8px' }, 'Riwayat pesanan'),
+    ...(data && data.length ? data.map(o => h('div', { class: 'baris baris-pesanan' },
+      h('span', {}, h('b', {}, o.kode), h('small', { class: 'redup', style: 'display:block' }, o.paket + ' · ' + rupiah(o.harga) + ' · ' + tanggal(o.dibuat))),
+      h('span', { class: 'badge ' + (o.status === 'aktif' ? 'ok' : '') }, { menunggu: 'Menunggu pembayaran', aktif: 'Aktif', ditolak: 'Ditolak' }[o.status] || o.status))) : [h('p', { class: 'redup' }, 'Belum ada pesanan.')]));
+  const kata = h('input', { type: 'password', minlength: '6', required: true, autocomplete: 'new-password', placeholder: 'Kata sandi baru' });
+  const ps = h('p', { id: 'pesan', role: 'status' });
+  const f = h('form', { class: 'form kotak', onsubmit: async (e) => {
+    e.preventDefault(); const { error } = await db.auth.updateUser({ password: kata.value });
+    if (error) pesan(pesanError(error)); else { pesan('Kata sandi diperbarui.', true); kata.value = ''; }
+  } }, h('h3', {}, 'Ganti kata sandi'), kata, ps, h('button', { class: 'btn kecil' }, 'Simpan'));
+  isi().append(f);
+}
+
+mulai();
