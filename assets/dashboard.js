@@ -265,7 +265,7 @@ async function halLihat(id) {
   try {
     if (k.tipe === 'youtube') {
       const v = idYoutube(k.sumber); if (!v) throw new Error('ID video tidak valid');
-      area.replaceChildren(h('div', { class: 'video' }, h('iframe', { src: 'https://www.youtube-nocookie.com/embed/' + v, title: k.judul, allowfullscreen: true, allow: 'encrypted-media;picture-in-picture' })));
+      area.replaceChildren(h('div', { class: 'video' }, h('iframe', { src: 'https://www.youtube-nocookie.com/embed/' + v + '?rel=0&modestbranding=1&playsinline=1&iv_load_policy=3', title: k.judul, allowfullscreen: true, allow: 'encrypted-media;picture-in-picture' })));
     } else if (k.tipe === 'drive') {
       const d = idDrive(k.sumber); if (!d) throw new Error('ID file tidak valid');
       area.replaceChildren(h('iframe', { class: 'materi', src: 'https://drive.google.com/file/d/' + d + '/preview', title: k.judul, allowfullscreen: true }));
