@@ -163,6 +163,21 @@ input:focus,select:focus{outline:2px solid var(--ungu2);outline-offset:1px}
 .jejak{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .nav-materi{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .nav-materi .tengah{display:flex;gap:10px;flex-wrap:wrap;margin-left:auto}
+.nav-materi span:empty{display:none}
+@media(max-width:560px){
+  .nav-materi{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .nav-materi .tengah{display:contents}
+  .nav-materi .btn{width:100%;justify-content:center}
+  .nav-materi .btn.emas{grid-column:1/-1}
+}
+.alat-penuh{display:flex;justify-content:flex-end;margin-bottom:10px}
+.penuh-bar{display:none}
+.bingkai.penuh{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;flex-direction:column}
+.bingkai.penuh .penuh-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.bingkai.penuh .penuh-bar strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.95rem}
+.bingkai.penuh .penuh-bar .btn{flex:none}
+.bingkai.penuh .penampil{flex:1;min-height:0;display:block}
+.bingkai.penuh .penampil iframe.materi{height:100%;border:0;border-radius:0}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
 .chip{padding:6px 14px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--redup);font:inherit;font-size:.85rem;cursor:pointer}
 .chip:hover{color:var(--teks)}
@@ -190,3 +205,4 @@ input:focus,select:focus{outline:2px solid var(--ungu2);outline-offset:1px}
 .video-item .isi{display:flex;flex-direction:column;gap:2px;justify-content:center}
 .lencana-baris{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 @media(max-width:480px){.video-item .thumb{width:104px}.video-item{gap:10px;padding:10px}}
+.bingkai.penuh .penampil{padding:0;border:0;border-radius:0;background:none}

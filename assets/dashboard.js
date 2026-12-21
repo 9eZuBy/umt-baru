@@ -191,17 +191,28 @@ async function halLihat(id) {
     tLanjut.disabled = false;
     tLanjut.textContent = sesudah ? (sudah() ? 'Berikutnya →' : 'Selesai & lanjut →') : (sudah() ? 'Kembali ke daftar' : 'Selesai & kembali');
   });
-  const penuh = h('button', { class: 'btn kecil garis', title: 'Layar penuh', onclick: () => { const f = area.querySelector('iframe'); if (f && f.requestFullscreen) f.requestFullscreen(); } }, '⛶ Layar penuh');
+  const bingkai = h('div', { class: 'bingkai' });
+  const tutup = () => { bingkai.classList.remove('penuh'); document.body.style.overflow = ''; };
+  const buka = () => {
+    bingkai.classList.add('penuh'); document.body.style.overflow = 'hidden';
+    window.addEventListener('hashchange', tutup, { once: true });
+  };
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && bingkai.classList.contains('penuh')) tutup(); });
+  const bilahPenuh = h('div', { class: 'penuh-bar' }, h('strong', {}, k.judul),
+    h('button', { class: 'btn kecil emas', onclick: tutup }, '✕ Perkecil layar'));
+  bingkai.append(bilahPenuh, area);
+  const penuh = h('button', { class: 'btn kecil garis', onclick: buka }, '⛶ Layar penuh');
   ganti(
-    h('div', { class: 'jejak' }, h('a', { href: '#' + k.jenis, class: 'redup' }, '← Daftar ' + ({ materi: 'materi', video: 'video', ebook: 'e-book' }[k.jenis])),
+    h('div', { class: 'jejak' },
+      h('a', { href: '#' + k.jenis, class: 'btn kecil garis' }, '← Daftar ' + ({ materi: 'materi', video: 'video', ebook: 'e-book' }[k.jenis])),
       h('span', { class: 'redup' }, (i + 1) + ' dari ' + urut.length)),
-    h('h1', { style: 'margin:6px 0' }, k.judul),
+    h('h1', { style: 'margin:16px 0 8px' }, k.judul),
     k.kategori ? h('span', { class: 'badge' }, k.kategori) : null,
     k.deskripsi ? h('p', { class: 'redup', style: 'margin-top:8px' }, k.deskripsi) : null,
-    h('div', { style: 'margin:14px 0' }, buatBar()),
-    area,
-    h('div', { style: 'margin:18px 0' }, buatBar()),
-    k.tipe === 'youtube' ? null : h('div', { class: 'alat' }, penuh));
+    h('div', { style: 'margin:16px 0 12px' }, buatBar()),
+    k.tipe === 'youtube' ? null : h('div', { class: 'alat-penuh' }, penuh),
+    bingkai,
+    h('div', { style: 'margin:18px 0' }, buatBar()));
   perbarui();
   simpanProgres(id, false);
   try {
