@@ -140,6 +140,18 @@ function isiMat(el, teks) {
   return el;
 }
 
+// Deskripsi panjang: tampil ringkas (3 baris) dengan tombol "Selengkapnya"
+function deskripsiLipat(teks) {
+  const p = isiMat(h('p', { class: 'redup mat ringkas', style: 'margin:0' }), teks);
+  const wadah = h('div', { class: 'desk-lipat', style: 'margin-top:8px' }, p);
+  if (teks.length > 140) {
+    const t = h('button', { type: 'button', class: 'desk-tombol', 'aria-expanded': 'false' }, 'Selengkapnya ▾');
+    t.onclick = () => { const buka = p.classList.toggle('ringkas') === false; t.textContent = buka ? 'Ringkas ▴' : 'Selengkapnya ▾'; t.setAttribute('aria-expanded', String(buka)); };
+    wadah.append(t);
+  } else p.classList.remove('ringkas');
+  return wadah;
+}
+
 const bukaKonten = (k) => { S.scroll[k.jenis] = scrollY; location.hash = 'lihat/' + k.id; };
 
 function barisVideo(k, no) {
@@ -311,7 +323,7 @@ async function halLihat(id) {
         h('div', { class: 'putar-kiri' }, bingkai,
           h('h1', { style: 'margin:16px 0 8px' }, k.judul),
           k.kategori ? h('span', { class: 'badge' }, k.kategori) : null,
-          k.deskripsi ? isiMat(h('p', { class: 'redup mat', style: 'margin-top:8px' }), k.deskripsi) : null,
+          k.deskripsi ? deskripsiLipat(k.deskripsi) : null,
           h('div', { style: 'margin:16px 0' }, buatBar())),
         buatPanel()));
   } else
@@ -321,7 +333,7 @@ async function halLihat(id) {
       h('span', { class: 'redup' }, (perKat ? (k.kategori || 'Umum') + ' · ' : '') + (perKat ? 'video ' : '') + (i + 1) + ' dari ' + urut.length)),
     h('h1', { style: 'margin:16px 0 8px' }, k.judul),
     k.kategori ? h('span', { class: 'badge' }, k.kategori) : null,
-    k.deskripsi ? isiMat(h('p', { class: 'redup mat', style: 'margin-top:8px' }), k.deskripsi) : null,
+    k.deskripsi ? deskripsiLipat(k.deskripsi) : null,
     h('div', { style: 'margin:16px 0 12px' }, buatBar()),
     k.tipe === 'youtube' ? null : h('div', { class: 'alat-penuh' }, penuh),
     bingkai,
