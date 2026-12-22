@@ -198,6 +198,7 @@ function kartuPlaylist(nama, arr, sel, terbuka) {
         h('span', { class: 'jml' }, '☰ ' + arr.length))),
     h('span', { class: 'isi' }, h('b', {}, nama),
       h('small', {}, arr.length + ' video · ' + sel + '/' + arr.length + ' selesai'),
+      h('span', { class: 'mini-bar' }, h('i', { style: 'width:' + Math.round(sel / arr.length * 100) + '%' })),
       h('span', { class: 'lencana-baris' }, sel === arr.length ? h('span', { class: 'badge ok' }, 'Selesai') : sel ? h('span', { class: 'badge buka' }, 'Lanjut: video ' + (arr.indexOf(lanjut) + 1)) : null)),
     panah);
   kepala.classList.toggle('terbuka', buka);
