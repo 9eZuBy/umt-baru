@@ -306,3 +306,7 @@ dialog.konfirmasi p{margin:0 0 20px}
 }
 .putar-kiri h1{font-size:1.5rem;line-height:1.25}
 @media(max-width:480px){.putar-kiri h1{font-size:1.2rem}}
+
+.mat{white-space:pre-line;overflow-wrap:anywhere}
+.mat .katex{font-size:1.05em}
+.mat .katex-display{margin:.6em 0;overflow-x:auto;overflow-y:hidden}
