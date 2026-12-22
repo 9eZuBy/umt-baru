@@ -209,6 +209,22 @@ function kartuPlaylist(nama, arr, sel, terbuka) {
   return h('div', { class: 'playlist' }, kepala, isi);
 }
 
+// ---------- E-book: rak buku + ingatan halaman (disimpan di browser) ----------
+const bacaGet = (id) => { try { return JSON.parse(localStorage.getItem('umt-baca-' + id)) || null; } catch (e) { return null; } };
+const bacaSet = (id, v) => { try { localStorage.setItem('umt-baca-' + id, JSON.stringify(v)); } catch (e) { /* abaikan */ } };
+function kartuBuku(k) {
+  let hue = 0; for (const c of k.judul) hue = (hue * 31 + c.charCodeAt(0)) % 360;
+  const p = S.progres.get(k.id), selesai = p && p.selesai, b = bacaGet(k.id);
+  const persen = selesai ? 100 : (b && b.total ? Math.round(b.n / b.total * 100) : 0);
+  return h('button', { class: 'buku', onclick: () => bukaKonten(k), title: k.judul },
+    h('span', { class: 'sampul', style: '--h:' + (250 + hue % 60) },
+      h('span', { class: 'sampul-ikon' }, '📚'), h('span', { class: 'sampul-judul' }, k.judul),
+      selesai ? h('span', { class: 'buku-tanda' }, '✓') : null),
+    h('span', { class: 'buku-judul' }, k.judul),
+    h('span', { class: 'buku-info' }, persen ? (selesai ? 'Selesai' : 'Dibaca ' + persen + '%') : 'Belum dibaca'),
+    h('span', { class: 'mini-bar' }, h('i', { style: 'width:' + persen + '%' })));
+}
+
 function halDaftar(jenis) {
   const judul = { materi: 'Materi', video: 'Video pembelajaran', ebook: 'E-book' }[jenis];
   const daftar = S.konten.filter(k => k.jenis === jenis);
@@ -224,6 +240,7 @@ function halDaftar(jenis) {
     kelompok(jenis, hasil).forEach((arr, nama) => {
       const sel = arr.filter(k => (S.progres.get(k.id) || {}).selesai).length;
       if (jenis === 'video') { kotak.append(kartuPlaylist(nama, arr, sel, !!q)); return; }
+      if (jenis === 'ebook') { kotak.append(h('div', { class: 'kat' }, nama + ' · ' + sel + '/' + arr.length + ' selesai'), h('div', { class: 'rak' }, arr.map(kartuBuku))); return; }
       kotak.append(h('div', { class: 'kat' }, nama + ' · ' + sel + '/' + arr.length + ' selesai'), h('div', { class: 'daftar' }, arr.map(k => barisItem(k, q ? 0 : ++no))));
     });
   };
@@ -482,7 +499,17 @@ async function tampilPdf(k, area) {
     let ada = halaman[0];
     for (const it of halaman) { if (it.kotakHal.offsetTop <= tengah) ada = it; else break; }
     info.textContent = 'Halaman ' + ada.n + ' / ' + pdf.numPages;
+    garis.style.width = Math.round(ada.n / pdf.numPages * 100) + '%';
+    clearTimeout(simpanT); simpanT = setTimeout(() => bacaSet(k.id, { n: ada.n, total: pdf.numPages }), 400);
   };
+  const garis = h('i'); let simpanT = 0;
+  kotakPdf.prepend(h('div', { class: 'pdf-prog' }, garis));
+  const lama = bacaGet(k.id);
+  if (lama && lama.n > 1 && lama.n <= pdf.numPages) {
+    const lanjutBtn = h('button', { class: 'pdf-lanjut', type: 'button' }, 'Lanjut dari halaman ' + lama.n + ' ›');
+    lanjutBtn.onclick = () => { const it = halaman[lama.n - 1]; if (it) gulung.scrollTo({ top: it.kotakHal.offsetTop - 10, behavior: 'smooth' }); lanjutBtn.remove(); };
+    kotakPdf.append(lanjutBtn); setTimeout(() => lanjutBtn.remove(), 12000);
+  }
   gulung.addEventListener('scroll', tunjuk, { passive: true }); tunjuk();
 }
 
