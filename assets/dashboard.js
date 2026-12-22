@@ -546,7 +546,7 @@ function jalankan(set, judul) {
         salah.length ? h('button', { class: 'btn', onclick: () => jalankan(acak(salah), judul + ' (ulang)') }, 'Ulangi yang salah (' + salah.length + ')') : null,
         h('button', { class: salah.length ? 'btn garis' : 'btn', onclick: () => halReview(set, judul) }, 'Review jawaban'),
         h('button', { class: 'btn garis', onclick: daftarLatihan }, 'Kembali ke daftar'))),
-      salah.length ? h('div', { style: 'margin-top:18px' }, h('h3', { style: 'margin-bottom:8px' }, 'Perlu diulang'), h('div', { class: 'daftar' }, salah.map(s => h('div', { class: 'item', style: 'cursor:default' }, h('span', { class: 'isi' }, s.pertanyaan))))) : null);
+      salah.length ? h('div', { style: 'margin-top:18px' }, h('h3', { style: 'margin-bottom:8px' }, 'Perlu diulang'), h('div', { class: 'daftar' }, salah.map(s => h('div', { class: 'item', style: 'cursor:default' }, isiMat(h('span', { class: 'isi mat' }), s.pertanyaan))))) : null);
   };
   const tampil = () => {
     if (i >= set.length) return hasil();
@@ -554,7 +554,7 @@ function jalankan(set, judul) {
     const bahas = h('div'); const lanjut = h('button', { class: 'btn', hidden: true }, i + 1 === set.length ? 'Lihat hasil' : 'Soal berikutnya →');
     lanjut.onclick = () => { i++; tampil(); };
     const tombol = s.pilihan.map((teks, idx) => {
-      const btn = h('button', { type: 'button' }, h('span', { class: 'huruf' }, 'ABCDEFGH'[idx] || idx + 1), h('span', { class: 'teks' }, teks));
+      const btn = h('button', { type: 'button' }, h('span', { class: 'huruf' }, 'ABCDEFGH'[idx] || idx + 1), isiMat(h('span', { class: 'teks mat' }), teks));
       btn.addEventListener('click', async () => {
         tombol.forEach(b => b.disabled = true); btn.classList.add('menunggu');
         const { data, error } = await db.rpc('periksa_jawaban', { p_soal: s.id, p_indeks: idx });
@@ -566,7 +566,7 @@ function jalankan(set, judul) {
         S.jawab.set(s.id, data.benar); S.pilih.set(s.id, idx);
         bahas.replaceChildren(h('div', { class: 'bahas ' + (data.benar ? 'ok' : 'no') },
           h('b', {}, data.benar ? '✓ Benar!' : '✗ Kurang tepat. Jawaban yang benar: ' + ('ABCDEFGH'[data.kunci] || data.kunci + 1)),
-          h('p', {}, data.pembahasan || 'Pembahasan untuk soal ini belum tersedia.')));
+          isiMat(h('p', { class: 'mat' }), data.pembahasan || 'Pembahasan untuk soal ini belum tersedia.')));
         lanjut.hidden = false; lanjut.focus();
       });
       return btn;
@@ -578,7 +578,7 @@ function jalankan(set, judul) {
       h('div', { class: 'bar', style: 'margin:10px 0 14px' }, bar),
       h('div', { class: 'kotak soal' },
         h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, h('span', { class: 'badge' }, s.topik), h('span', { class: 'badge' }, TINGKAT[s.kesulitan] || '')),
-        h('div', { class: 'tanya' }, s.pertanyaan), opsi, bahas, h('div', { style: 'margin-top:14px' }, lanjut)));
+        isiMat(h('div', { class: 'tanya mat' }), s.pertanyaan), opsi, bahas, h('div', { style: 'margin-top:14px' }, lanjut)));
   };
   tampil();
 }
@@ -603,17 +603,17 @@ async function halReview(set, judul, hanyaSalah = false) {
     const opsi = h('div', { class: 'opsi selesai' }, s.pilihan.map((teks, idx) => {
       const cls = idx === k.kunci ? 'benar' : (idx === pilih ? 'salah' : '');
       return h('button', { type: 'button', disabled: true, class: cls },
-        h('span', { class: 'huruf' }, huruf(idx)), h('span', { class: 'teks' }, teks),
+        h('span', { class: 'huruf' }, huruf(idx)), isiMat(h('span', { class: 'teks mat' }), teks),
         idx === pilih ? h('span', { class: 'tag-kamu' }, 'Jawabanmu') : null);
     }));
     return h('div', { class: 'kotak soal', style: 'margin-bottom:14px' },
       h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' },
         h('span', { class: 'badge' }, 'Soal ' + no), h('span', { class: 'badge' }, s.topik), h('span', { class: 'badge' }, TINGKAT[s.kesulitan] || ''),
         h('span', { class: benar ? 'ok-teks' : 'salah-teks' }, benar ? '✓ Benar' : '✗ Salah')),
-      h('div', { class: 'tanya' }, s.pertanyaan), opsi,
+      isiMat(h('div', { class: 'tanya mat' }), s.pertanyaan), opsi,
       h('div', { class: 'bahas ' + (benar ? 'ok' : 'no') },
         h('b', {}, 'Pembahasan'),
-        h('p', {}, k.pembahasan || 'Pembahasan untuk soal ini belum tersedia.')));
+        isiMat(h('p', { class: 'mat' }), k.pembahasan || 'Pembahasan untuk soal ini belum tersedia.')));
   };
   ganti(h('div', { class: 'jejak' }, h('button', { class: 'btn kecil garis', onclick: daftarLatihan }, '← Daftar latihan'), h('span', { class: 'redup' }, judul)),
     h('h1', { style: 'margin:14px 0 4px' }, 'Review jawaban'),
