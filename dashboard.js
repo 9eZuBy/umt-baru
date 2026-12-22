@@ -110,6 +110,36 @@ async function halBeranda() {
     h('div', { class: 'grid g3' }, ...MENU.slice(1, 5).map(([a, i, t]) => h('a', { class: 'kartu', href: '#' + a, style: 'color:var(--teks)' }, h('div', { class: 'ikon' }, i), h('h3', {}, t)))));
 }
 
+// ---------- Rumus matematika (LaTeX) di deskripsi: $...$ sebaris, $$...$$ satu baris penuh ----------
+let katexMuat = null;
+function muatKatex() {
+  if (window.katex) return Promise.resolve();
+  if (!katexMuat) katexMuat = new Promise((ok, gagal) => {
+    const V = 'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/';
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = V + 'katex.min.css'; document.head.append(l);
+    const sc = document.createElement('script'); sc.src = V + 'katex.min.js'; sc.onload = ok;
+    sc.onerror = () => { katexMuat = null; gagal(new Error('KaTeX gagal dimuat')); }; document.head.append(sc);
+  });
+  return katexMuat;
+}
+function isiMat(el, teks) {
+  el.textContent = teks;
+  if (!teks.includes('$')) return el;
+  muatKatex().then(() => {
+    const anak = []; let akhir = 0, m; const re = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g;
+    while ((m = re.exec(teks))) {
+      if (m.index > akhir) anak.push(teks.slice(akhir, m.index));
+      const span = document.createElement('span');
+      try { katex.render((m[1] || m[2]).trim(), span, { throwOnError: false, displayMode: !!m[1] }); anak.push(span); }
+      catch (e) { anak.push(m[0]); }
+      akhir = re.lastIndex;
+    }
+    if (akhir < teks.length) anak.push(teks.slice(akhir));
+    el.replaceChildren(...anak);
+  }).catch(() => {});
+  return el;
+}
+
 const bukaKonten = (k) => { S.scroll[k.jenis] = scrollY; location.hash = 'lihat/' + k.id; };
 
 function barisVideo(k, no) {
@@ -117,7 +147,7 @@ function barisVideo(k, no) {
   const v = k.tipe === 'youtube' ? idYoutube(k.sumber) : null;
   return h('button', { class: 'item video-item', onclick: () => bukaKonten(k) },
     h('span', { class: 'thumb' }, v ? h('img', { src: 'https://i.ytimg.com/vi/' + v + '/mqdefault.jpg', alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : '🎬', h('span', { class: 'putar' }, '▶')),
-    h('span', { class: 'isi' }, h('b', {}, (no ? no + '. ' : '') + k.judul), k.deskripsi ? h('small', {}, k.deskripsi) : null,
+    h('span', { class: 'isi' }, h('b', {}, (no ? no + '. ' : '') + k.judul), k.deskripsi ? isiMat(h('small', { class: 'mat' }), k.deskripsi) : null,
       p && p.selesai ? h('span', { class: 'lencana-baris' }, h('span', { class: 'badge ok' }, 'Selesai')) : p ? h('span', { class: 'lencana-baris' }, h('span', { class: 'badge buka' }, 'Dibuka')) : null));
 }
 
@@ -125,7 +155,7 @@ function barisItem(k, no) {
   const p = S.progres.get(k.id);
   return h('button', { class: 'item', onclick: () => bukaKonten(k) },
     h('span', { class: 'ik' }, IKON[k.jenis] || '📄'),
-    h('span', { class: 'isi' }, h('b', {}, (no ? no + '. ' : '') + k.judul), k.deskripsi ? h('small', {}, k.deskripsi) : null),
+    h('span', { class: 'isi' }, h('b', {}, (no ? no + '. ' : '') + k.judul), k.deskripsi ? isiMat(h('small', { class: 'mat' }), k.deskripsi) : null),
     p && p.selesai ? h('span', { class: 'badge ok' }, 'Selesai') : p ? h('span', { class: 'badge buka' }, 'Dibuka') : null);
 }
 
@@ -208,6 +238,7 @@ async function halLihat(id) {
   const katBerikut = perKat && !sesudah ? semua[semua.indexOf(urut[urut.length - 1]) + 1] : null;   // video pertama kategori berikutnya
   const area = h('div', { class: 'penampil' }, h('p', { class: 'redup' }, 'Memuat…'));
   const bars = [];
+  let segarkan = null;
   const sudah = () => !!(S.progres.get(id) || {}).selesai;
   const lanjutKe = async () => {
     if (sesudah) { location.hash = 'lihat/' + sesudah.id; return; }
@@ -232,12 +263,12 @@ async function halLihat(id) {
     bars.push({ tSelesai, tLanjut });
     return el;
   };
-  const perbarui = () => bars.forEach(({ tSelesai, tLanjut }) => {
+  const perbarui = () => { if (segarkan) segarkan(); bars.forEach(({ tSelesai, tLanjut }) => {
     tSelesai.textContent = sudah() ? '✓ Sudah selesai' : 'Tandai selesai';
     tSelesai.disabled = sudah();
     tLanjut.disabled = false;
     tLanjut.textContent = sesudah ? (sudah() ? 'Berikutnya →' : 'Selesai & lanjut →') : katBerikut ? (sudah() ? 'Kategori berikutnya →' : 'Selesai & kategori berikutnya →') : (sudah() ? 'Kembali ke daftar' : 'Selesai & kembali');
-  });
+  }); };
   const bingkai = h('div', { class: 'bingkai' });
   const tutup = () => { bingkai.classList.remove('penuh'); document.body.style.overflow = ''; };
   const buka = () => {
@@ -249,13 +280,48 @@ async function halLihat(id) {
     h('button', { class: 'btn kecil emas', onclick: tutup }, '✕ Perkecil layar'));
   bingkai.append(bilahPenuh, area);
   const penuh = h('button', { class: 'btn kecil garis', onclick: buka }, '⛶ Layar penuh');
+  if (perKat) {
+    const buatPanel = () => {
+      const kat = k.kategori || 'Umum';
+      const isiBar = h('i'); const teks = h('span', {}), persen = h('b', {});
+      const cari = h('input', { type: 'search', placeholder: 'Cari video…', 'aria-label': 'Cari video' });
+      const daftar = h('div', { class: 'pl-daftar' });
+      const gambar = () => {
+        const q = cari.value.toLowerCase();
+        daftar.replaceChildren(...urut.map((x, n) => ({ x, n })).filter(({ x }) => x.judul.toLowerCase().includes(q)).map(({ x, n }) => {
+          const done = (S.progres.get(x.id) || {}).selesai;
+          return h('a', { class: 'pl-item' + (x.id === id ? ' aktif' : ''), href: '#lihat/' + x.id },
+            h('span', { class: 'pl-no' }, x.id === id ? '▶' : String(n + 1)), h('span', { class: 'pl-judul' }, x.judul),
+            h('span', { class: 'pl-cek' + (done ? ' ok' : ''), 'aria-label': done ? 'Selesai' : 'Belum selesai' }, done ? '✓' : ''));
+        }));
+        if (!daftar.children.length) daftar.append(h('p', { class: 'redup', style: 'padding:8px' }, 'Tidak ada yang cocok.'));
+      };
+      cari.addEventListener('input', gambar);
+      const segar = () => {
+        const n = urut.filter(x => (S.progres.get(x.id) || {}).selesai).length, p = Math.round(n / urut.length * 100);
+        teks.textContent = n + ' dari ' + urut.length + ' video selesai'; persen.textContent = p + '%'; isiBar.style.width = p + '%'; gambar();
+      };
+      segarkan = segar;
+      return h('aside', { class: 'pl-panel' }, h('h3', {}, kat), h('div', { class: 'bar' }, isiBar),
+        h('div', { class: 'pl-info' }, teks, persen), cari, daftar);
+    };
+    ganti(
+      h('div', { class: 'jejak' }, h('a', { href: '#video', class: 'btn kecil garis' }, '← Kembali'), h('span', { class: 'redup' }, (k.kategori || 'Umum') + ' · video ' + (i + 1) + ' dari ' + urut.length)),
+      h('div', { class: 'putar-grid' },
+        h('div', { class: 'putar-kiri' }, bingkai,
+          h('h1', { style: 'margin:16px 0 8px' }, k.judul),
+          k.kategori ? h('span', { class: 'badge' }, k.kategori) : null,
+          k.deskripsi ? isiMat(h('p', { class: 'redup mat', style: 'margin-top:8px' }), k.deskripsi) : null,
+          h('div', { style: 'margin:16px 0' }, buatBar())),
+        buatPanel()));
+  } else
   ganti(
     h('div', { class: 'jejak' },
       h('a', { href: '#' + k.jenis, class: 'btn kecil garis' }, '← Daftar ' + ({ materi: 'materi', video: 'video', ebook: 'e-book' }[k.jenis])),
       h('span', { class: 'redup' }, (perKat ? (k.kategori || 'Umum') + ' · ' : '') + (perKat ? 'video ' : '') + (i + 1) + ' dari ' + urut.length)),
     h('h1', { style: 'margin:16px 0 8px' }, k.judul),
     k.kategori ? h('span', { class: 'badge' }, k.kategori) : null,
-    k.deskripsi ? h('p', { class: 'redup', style: 'margin-top:8px' }, k.deskripsi) : null,
+    k.deskripsi ? isiMat(h('p', { class: 'redup mat', style: 'margin-top:8px' }), k.deskripsi) : null,
     h('div', { style: 'margin:16px 0 12px' }, buatBar()),
     k.tipe === 'youtube' ? null : h('div', { class: 'alat-penuh' }, penuh),
     bingkai,
@@ -265,7 +331,7 @@ async function halLihat(id) {
   try {
     if (k.tipe === 'youtube') {
       const v = idYoutube(k.sumber); if (!v) throw new Error('ID video tidak valid');
-      area.replaceChildren(h('div', { class: 'video' }, h('iframe', { src: 'https://www.youtube-nocookie.com/embed/' + v, title: k.judul, allowfullscreen: true, allow: 'encrypted-media;picture-in-picture' })));
+      area.replaceChildren(h('div', { class: 'video' }, h('iframe', { src: 'https://www.youtube-nocookie.com/embed/' + v + '?rel=0&modestbranding=1&playsinline=1&iv_load_policy=3', title: k.judul, allowfullscreen: true, allow: 'encrypted-media;picture-in-picture' })));
     } else if (k.tipe === 'drive') {
       const d = idDrive(k.sumber); if (!d) throw new Error('ID file tidak valid');
       area.replaceChildren(h('iframe', { class: 'materi', src: 'https://drive.google.com/file/d/' + d + '/preview', title: k.judul, allowfullscreen: true }));
