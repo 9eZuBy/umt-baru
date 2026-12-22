@@ -1,7 +1,7 @@
 // Dashboard anggota. Semua data dibatasi oleh aturan keamanan (RLS) di database.
 const MENU = [['beranda','🏠','Beranda'],['materi','📘','Materi'],['video','🎬','Video'],['latihan','✍️','Latihan'],['ebook','📚','E-book'],['akun','👤','Akun']];
 const IKON = { materi: '📘', video: '🎬', ebook: '📚' };
-const S = { user: null, member: null, konten: [], progres: new Map(), aktif: false, scroll: {}, soal: [], jawab: new Map(), kesulitan: 0, sid: null, sesiLain: false, pilih: new Map() };
+const S = { user: null, member: null, konten: [], progres: new Map(), aktif: false, scroll: {}, soal: [], jawab: new Map(), kesulitan: 0, topik: '', sid: null, sesiLain: false, pilih: new Map() };
 const TINGKAT = { 1: 'Mudah', 2: 'Sedang', 3: 'Sulit' };
 const isi = () => $('#isi');
 const ganti = (...anak) => isi().replaceChildren(...anak.flat().filter(Boolean));
@@ -507,10 +507,19 @@ async function halLatihan() {
 }
 
 function daftarLatihan() {
-  const pakai = S.soal.filter(s => !S.kesulitan || s.kesulitan === S.kesulitan);
+  const topikAda = [...new Set(S.soal.map(s => s.topik))].sort((x, y) => String(x).localeCompare(String(y), 'id'));
+  if (S.topik && !topikAda.includes(S.topik)) S.topik = '';
+  const pakai = S.soal.filter(s => (!S.kesulitan || s.kesulitan === S.kesulitan) && (!S.topik || s.topik === S.topik));
   const totalBenar = S.soal.filter(s => statusSoal(s.id) === 'benar').length;
-  const chips = h('div', { class: 'chips' }, [[0, 'Semua tingkat'], [1, 'Mudah'], [2, 'Sedang'], [3, 'Sulit']].map(([n, t]) =>
-    h('button', { class: 'chip' + (S.kesulitan === n ? ' on' : ''), onclick: () => { S.kesulitan = n; daftarLatihan(); } }, t)));
+  const NAMA = { 1: 'Mudah', 2: 'Sedang', 3: 'Sulit' };
+  const pilTopik = h('select', { 'aria-label': 'Topik' }, h('option', { value: '' }, 'Semua topik'), ...topikAda.map(t => h('option', { value: t }, t)));
+  pilTopik.value = S.topik || '';
+  pilTopik.onchange = () => { S.topik = pilTopik.value; daftarLatihan(); };
+  const pilTingkat = h('select', { 'aria-label': 'Tingkat kesulitan' }, h('option', { value: '0' }, 'Semua tingkat'), ...[1, 2, 3].map(n => h('option', { value: String(n) }, NAMA[n])));
+  pilTingkat.value = String(S.kesulitan || 0);
+  pilTingkat.onchange = () => { S.kesulitan = Number(pilTingkat.value); daftarLatihan(); };
+  const pilih = h('div', { class: 'pilih-latihan' },
+    h('label', {}, h('span', {}, 'Topik'), pilTopik), h('label', {}, h('span', {}, 'Tingkat kesulitan'), pilTingkat));
   const kartu = (judul, set) => {
     const benar = set.filter(s => statusSoal(s.id) === 'benar').length;
     const salah = set.filter(s => statusSoal(s.id) === 'salah').length;
@@ -527,12 +536,12 @@ function daftarLatihan() {
            h('button', { class: 'btn kecil garis', onclick: async () => { if (await konfirmasi({ judul: 'Ulangi dari awal?', teks: 'Hasil terakhirmu untuk soal-soal ini akan diganti saat kamu menjawab lagi. Jawaban yang sudah ada tetap bisa kamu lihat sampai saat itu.', ya: 'Ya, ulangi', batal: 'Batal' })) jalankan(acak(set), judul); } }, 'Ulangi dari awal')]
         : [h('button', { class: 'btn kecil', onclick: () => jalankan(acak(set), judul) }, 'Mulai')])));
   };
-  const topik = [...new Set(pakai.map(s => s.topik))];
+  const judulPilihan = (S.topik || 'Semua topik') + ' · ' + (NAMA[S.kesulitan] || 'Semua tingkat');
   ganti(h('h1', {}, 'Latihan soal'),
     h('p', { class: 'redup' }, S.soal.length ? totalBenar + ' dari ' + S.soal.length + ' soal sudah kamu jawab benar. Hasil terakhir tiap soal disimpan.' : 'Belum ada soal.'),
-    S.soal.length ? h('div', { class: 'alat' }, chips) : null,
-    pakai.length ? h('div', { class: 'grid g2', style: 'margin-top:8px' }, [kartu('Semua topik', pakai), ...topik.map(t => kartu(t, pakai.filter(s => s.topik === t)))])
-      : h('p', { class: 'redup', style: 'margin-top:12px' }, 'Tidak ada soal di tingkat ini.'));
+    S.soal.length ? pilih : null,
+    S.soal.length ? (pakai.length ? h('div', { style: 'margin-top:14px;max-width:640px' }, kartu(judulPilihan, pakai))
+      : h('p', { class: 'redup', style: 'margin-top:14px' }, 'Belum ada soal untuk pilihan ini. Coba ganti topik atau tingkat kesulitan.')) : null);
 }
 
 function jalankan(set, judul) {
