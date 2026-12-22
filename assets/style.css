@@ -335,3 +335,14 @@ dialog.konfirmasi p{margin:0 0 20px}
 .mat.ringkas .katex-display{display:inline;margin:0}
 .desk-tombol{background:none;border:0;color:var(--lilac);font:inherit;font-weight:600;font-size:.88rem;padding:6px 0;cursor:pointer}
 .desk-tombol:hover{text-decoration:underline}
+
+/* gaya tombol lipat: pil dengan panah (deskripsi) & lingkaran panah (kartu playlist) */
+.mat.ringkas{-webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent 100%);mask-image:linear-gradient(to bottom,#000 55%,transparent 100%)}
+.desk-tombol{display:inline-flex;align-items:center;gap:8px;margin-top:6px;padding:7px 16px;border-radius:99px;border:1px solid var(--line);background:var(--s2);color:var(--teks);font:inherit;font-weight:600;font-size:.85rem;cursor:pointer;text-decoration:none}
+.desk-tombol:hover{border-color:var(--ungu2);text-decoration:none}
+.chev{display:block;width:7px;height:7px;border-right:2px solid var(--lilac);border-bottom:2px solid var(--lilac);transform:translateY(-2px) rotate(45deg);transition:transform .25s}
+.desk-tombol.terbuka .chev{transform:translateY(2px) rotate(-135deg)}
+.playlist-kepala .panah{flex:none;width:34px;height:34px;border-radius:50%;background:var(--s2);border:1px solid var(--line);display:grid;place-items:center;font-size:0;transition:transform .25s,border-color .2s}
+.playlist-kepala .panah::before{content:'';width:8px;height:8px;border-right:2px solid var(--lilac);border-bottom:2px solid var(--lilac);transform:translateY(-2px) rotate(45deg)}
+.playlist-kepala:hover .panah{border-color:var(--ungu2)}
+@media(max-width:480px){.playlist-kepala .panah{width:28px;height:28px}}

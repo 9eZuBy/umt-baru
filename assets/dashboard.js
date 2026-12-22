@@ -145,8 +145,8 @@ function deskripsiLipat(teks) {
   const p = isiMat(h('p', { class: 'redup mat ringkas', style: 'margin:0' }), teks);
   const wadah = h('div', { class: 'desk-lipat', style: 'margin-top:8px' }, p);
   if (teks.length > 140) {
-    const t = h('button', { type: 'button', class: 'desk-tombol', 'aria-expanded': 'false' }, 'Selengkapnya ▾');
-    t.onclick = () => { const buka = p.classList.toggle('ringkas') === false; t.textContent = buka ? 'Ringkas ▴' : 'Selengkapnya ▾'; t.setAttribute('aria-expanded', String(buka)); };
+    const t = h('button', { type: 'button', class: 'desk-tombol', 'aria-expanded': 'false' }, h('span', {}, 'Selengkapnya'), h('i', { class: 'chev' }));
+    t.onclick = () => { const buka = p.classList.toggle('ringkas') === false; t.firstChild.textContent = buka ? 'Lebih sedikit' : 'Selengkapnya'; t.classList.toggle('terbuka', buka); t.setAttribute('aria-expanded', String(buka)); };
     wadah.append(t);
   } else p.classList.remove('ringkas');
   return wadah;
@@ -190,7 +190,7 @@ function kartuPlaylist(nama, arr, sel, terbuka) {
   const lanjut = arr.find(k => !(S.progres.get(k.id) || {}).selesai);
   const buka = terbuka || bukaPlaylist.has(nama);
   const isi = h('div', { class: 'daftar playlist-isi', hidden: !buka }, arr.map((k, i) => barisVideo(k, i + 1)));
-  const panah = h('span', { class: 'panah' }, '▾');
+  const panah = h('span', { class: 'panah', 'aria-hidden': 'true' });
   const kepala = h('button', { class: 'item playlist-kepala', 'aria-expanded': String(buka) },
     h('span', { class: 'tumpuk' + (arr.length > 2 ? ' t3' : arr.length > 1 ? ' t2' : '') },
       h('span', { class: 'lapis l2' }), h('span', { class: 'lapis l1' }),
