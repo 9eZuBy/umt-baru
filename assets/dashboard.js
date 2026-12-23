@@ -337,14 +337,14 @@ async function halBaca(k) {
   const sudah = () => !!(S.progres.get(id) || {}).selesai;
   const area = h('div', { class: 'penampil' }, h('p', { class: 'redup' }, 'Memuat…'));
   const tutup = () => { location.hash = induk.slice(1); };
-  const tombol = h('button', { class: 'btn kecil garis' });
+  const tombol = h('button', { class: 'btn kecil garis' }); const tanyaLanjut = () => { if (k.jenis === 'ebook') { return popupSelesai({ judul: 'E-book selesai dibaca', teks: 'Kerja bagus! Kamu bisa kembali ke halaman buku atau memilih e-book lain.', kembali: { label: 'Kembali ke halaman buku', fn: tutup } }); } const semuaM = urutanTampil('materi'), berikut = semuaM[semuaM.indexOf(k) + 1]; const kembali = { label: 'Kembali ke daftar materi', fn: tutup }; if (!berikut) return popupSelesai({ judul: 'Materi selesai', teks: 'Ini materi terakhir. Kamu sudah sampai di akhir.', kembali }); const baruKat = (berikut.kategori || 'Umum') !== (k.kategori || 'Umum'); return popupSelesai({ judul: 'Materi selesai', teks: (baruKat ? 'Kategori berikutnya: ' + (berikut.kategori || 'Umum') + '. Mulai dari ' : 'Berikutnya: ') + '"' + berikut.judul + '".', lanjut: { label: baruKat ? 'Ke kategori ' + (berikut.kategori || 'Umum') : 'Materi berikutnya', fn: () => { location.hash = 'lihat/' + berikut.id; } }, kembali }); };
   const segar = () => {
     tombol.textContent = sudah() ? (sesudah ? 'Berikutnya →' : '✓ Selesai') : 'Tandai selesai';
     tombol.disabled = sudah() && !sesudah;
   };
   tombol.onclick = async () => {
     if (sudah() && sesudah) { location.hash = 'lihat/' + sesudah.id; return; }
-    tombol.disabled = true; await simpanProgres(id, true); segar();
+    tombol.disabled = true; await simpanProgres(id, true); segar(); tanyaLanjut();
   };
   const bingkai = h('div', { class: 'bingkai penuh' },
     h('div', { class: 'penuh-bar' }, h('strong', {}, k.judul), tombol, h('button', { class: 'btn kecil emas', onclick: tutup }, '✕ Perkecil layar')), area);
@@ -432,7 +432,7 @@ async function halLihat(id) {
     const sebelumnya = sebelum
       ? h('a', { class: 'btn kecil garis', href: '#lihat/' + sebelum.id }, '← Sebelumnya')
       : h('span', {});
-    tSelesai.onclick = async () => { tSelesai.disabled = true; await simpanProgres(id, true); perbarui(); };
+    tSelesai.onclick = async () => { tSelesai.disabled = true; await simpanProgres(id, true); perbarui(); const tujuan = sesudah || katBerikut; const baruKat = !sesudah && katBerikut; popupSelesai({ judul: 'Video selesai', teks: tujuan ? (baruKat ? 'Kategori berikutnya: ' + (katBerikut.kategori || 'Umum') + '. Mulai dari ' : 'Berikutnya: ') + '"' + tujuan.judul + '".' : 'Ini video terakhir. Kamu sudah sampai di akhir.', lanjut: tujuan ? { label: baruKat ? 'Ke kategori ' + (katBerikut.kategori || 'Umum') : 'Video berikutnya', fn: () => { location.hash = 'lihat/' + tujuan.id; } } : null, kembali: { label: 'Kembali ke daftar video', fn: () => { location.hash = 'video'; } } }); };
     tLanjut.onclick = async () => { tLanjut.disabled = true; if (!sudah()) await simpanProgres(id, true); perbarui(); await lanjutKe(); };
     const el = h('div', { class: 'nav-materi' }, sebelumnya, h('div', { class: 'tengah' }, tSelesai, tLanjut));
     bars.push({ tSelesai, tLanjut });
@@ -660,7 +660,7 @@ async function tampilPdf(k, area) {
 
 // ---------- Latihan soal ----------
 // Kotak konfirmasi bergaya situs (pengganti confirm bawaan browser). Mengembalikan Promise<boolean>.
-function konfirmasi({ judul, teks, ya = 'Ya', batal = 'Batal' }) {
+function popupSelesai({ judul, teks, lanjut, kembali, detik = 5 }) { return new Promise((selesai) => { const dlg = document.createElement('dialog'); dlg.className = 'konfirmasi selesai-pop'; let sisa = detik, timer = null; const tutup = (fn) => { clearInterval(timer); if (dlg.open) dlg.close(); dlg.remove(); selesai(); if (fn) fn(); }; const bar = h('i'), hitung = h('small', { class: 'redup' }, ''); const aksi = []; if (lanjut) aksi.push(h('button', { type: 'button', class: 'btn emas', onclick: () => tutup(lanjut.fn) }, lanjut.label + ' →')); if (kembali) aksi.push(h('button', { type: 'button', class: lanjut ? 'btn garis' : 'btn emas', onclick: () => tutup(kembali.fn) }, kembali.label)); aksi.push(h('button', { type: 'button', class: 'btn-teks', onclick: () => tutup() }, 'Tetap di sini')); dlg.append(h('div', { class: 'pop-cek', 'aria-hidden': 'true' }, '✓'), h('h3', {}, judul), h('p', { class: 'redup' }, teks), lanjut ? h('div', { class: 'pop-waktu' }, h('span', { class: 'bar' }, bar), hitung) : null, h('div', { class: 'pop-aksi' }, aksi)); dlg.addEventListener('cancel', (e) => { e.preventDefault(); tutup(); }); dlg.addEventListener('click', (e) => { if (e.target === dlg) tutup(); }); document.body.append(dlg); dlg.showModal(); if (lanjut) { const tulis = () => { hitung.textContent = 'Pindah otomatis dalam ' + sisa + ' detik'; }; tulis(); bar.style.transition = 'width ' + detik + 's linear'; bar.style.width = '100%'; requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = '0%'; })); timer = setInterval(() => { sisa -= 1; if (sisa <= 0) tutup(lanjut.fn); else tulis(); }, 1000); } }); } function konfirmasi({ judul, teks, ya = 'Ya', batal = 'Batal' }) {
   return new Promise((selesai) => {
     const dlg = document.createElement('dialog');
     dlg.className = 'konfirmasi';
