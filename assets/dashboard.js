@@ -58,14 +58,19 @@ function halSesiLain() {
 }
 
 function arah() {
-  const [k, id] = (location.hash.slice(1) || 'beranda').split('/');
-  document.querySelectorAll('.samping a').forEach(a => a.classList.toggle('on', a.dataset.k === (k === 'lihat' ? (S.konten.find(x => x.id === id) || {}).jenis : k)));
+  const [k, ...sisa] = (location.hash.slice(1) || 'beranda').split('/');
+  let id = sisa.join('/'); try { id = decodeURIComponent(id); } catch (e) { /* biarkan */ }
+  document.body.style.overflow = '';
+  const menuAktif = k === 'lihat' ? (S.konten.find(x => x.id === id) || {}).jenis : k === 'seri' ? 'materi' : k === 'buku' ? 'ebook' : k;
+  document.querySelectorAll('.samping a').forEach(a => a.classList.toggle('on', a.dataset.k === menuAktif));
   scrollTo(0, 0);
   if (S.sesiLain) return halSesiLain();
   if (k === 'akun') return halAkun();
-  if (k === 'beranda' || !MENU.some(m => m[0] === k) && k !== 'lihat') return halBeranda();
+  if (k === 'beranda' || !MENU.some(m => m[0] === k) && !['lihat', 'seri', 'buku'].includes(k)) return halBeranda();
   if (!S.aktif) return halKunci();
   if (k === 'lihat') return halLihat(id);
+  if (k === 'seri') return halSeri(id);
+  if (k === 'buku') return halBuku(id);
   if (k === 'latihan') return halLatihan();
   return halDaftar(k);
 }
@@ -237,19 +242,131 @@ function buatSampul(k) {
   antrianSampul = hasil.catch(() => {});
   return hasil;
 }
-function kartuBuku(k) {
+function elSampul(k) {
   let hue = 0; for (const c of k.judul) hue = (hue * 31 + c.charCodeAt(0)) % 360;
-  const p = S.progres.get(k.id), selesai = p && p.selesai, b = bacaGet(k.id);
-  const persen = selesai ? 100 : (b && b.total ? Math.round(b.n / b.total * 100) : 0);
+  const p = S.progres.get(k.id), selesai = p && p.selesai;
   const sampul = h('span', { class: 'sampul', style: '--h:' + (250 + hue % 60) },
     h('span', { class: 'sampul-ikon' }, '📚'), h('span', { class: 'sampul-judul' }, k.judul),
     selesai ? h('span', { class: 'buku-tanda' }, '✓') : null);
   const pasang = (d) => { const img = h('img', { class: 'sampul-img', src: d, alt: '', draggable: 'false' }); sampul.classList.add('ada-gambar'); sampul.prepend(img); };
   if (k.tipe === 'r2') { const d = sampulGet(k); if (d) pasang(d); else buatSampul(k).then(pasang).catch(() => {}); }
-  return h('button', { class: 'buku', onclick: () => bukaKonten(k), title: k.judul },
-    sampul, h('span', { class: 'buku-judul' }, k.judul),
+  return sampul;
+}
+const persenBaca = (k) => {
+  const p = S.progres.get(k.id), b = bacaGet(k.id);
+  return p && p.selesai ? 100 : (b && b.total ? Math.round(b.n / b.total * 100) : 0);
+};
+function kartuBuku(k) {
+  const selesai = (S.progres.get(k.id) || {}).selesai, persen = persenBaca(k);
+  return h('button', { class: 'buku', onclick: () => { S.scroll.ebook = scrollY; location.hash = 'buku/' + k.id; }, title: k.judul },
+    elSampul(k), h('span', { class: 'buku-judul' }, k.judul),
     h('span', { class: 'buku-info' }, persen ? (selesai ? 'Selesai' : 'Dibaca ' + persen + '%') : 'Belum dibaca'),
     h('span', { class: 'mini-bar' }, h('i', { style: 'width:' + persen + '%' })));
+}
+
+// ---------- Materi: kartu seri per kategori -> halaman seri (hero, progres, kartu berurutan) -> baca layar penuh ----------
+const hashSeri = (nama) => '#seri/' + encodeURIComponent(nama);
+function kartuSeri(nama, arr, sel) {
+  const lanjut = arr.find(k => !(S.progres.get(k.id) || {}).selesai);
+  return h('button', { class: 'item playlist-kepala seri-kepala', onclick: () => { S.scroll.materi = scrollY; location.hash = hashSeri(nama).slice(1); } },
+    h('span', { class: 'tumpuk' + (arr.length > 2 ? ' t3' : arr.length > 1 ? ' t2' : '') },
+      h('span', { class: 'lapis l2' }), h('span', { class: 'lapis l1' }),
+      h('span', { class: 'thumb thumb-materi' }, h('span', {}, '📘'), h('span', { class: 'jml' }, '☰ ' + arr.length))),
+    h('span', { class: 'isi' }, h('b', {}, nama),
+      h('small', {}, arr.length + ' materi · ' + sel + '/' + arr.length + ' selesai'),
+      h('span', { class: 'mini-bar' }, h('i', { style: 'width:' + Math.round(sel / arr.length * 100) + '%' })),
+      h('span', { class: 'lencana-baris' }, sel === arr.length ? h('span', { class: 'badge ok' }, 'Selesai') : sel ? h('span', { class: 'badge buka' }, 'Lanjut: materi ' + (arr.indexOf(lanjut) + 1)) : null)),
+    h('span', { class: 'panah chev-kanan', 'aria-hidden': 'true' }));
+}
+
+function halSeri(nama) {
+  const arr = S.konten.filter(k => k.jenis === 'materi' && (k.kategori || 'Umum') === nama);
+  if (!arr.length) return halDaftar('materi');
+  const sudah = (k) => !!(S.progres.get(k.id) || {}).selesai;
+  const sel = arr.filter(sudah).length, persen = Math.round(sel / arr.length * 100);
+  const lanjut = arr.find(k => !sudah(k)) || arr[0];
+  const mulaiTeks = sel === 0 ? 'Mulai belajar' : sel === arr.length ? 'Baca ulang dari awal' : 'Lanjutkan: ' + lanjut.judul;
+  const hero = h('section', { class: 'hero-seri' },
+    h('a', { class: 'hero-kembali', href: '#materi' }, '← Semua materi'),
+    h('span', { class: 'hero-tag' }, 'Materi'),
+    h('h1', {}, nama),
+    h('div', { class: 'hero-chip' }, h('span', {}, '📘 ' + arr.length + ' materi'), h('span', {}, '✓ ' + sel + ' selesai')),
+    h('button', { class: 'btn emas hero-btn', onclick: () => { location.hash = 'lihat/' + (sel === arr.length ? arr[0] : lanjut).id; } }, '▶ ' + mulaiTeks));
+  const prog = h('div', { class: 'seri-prog' }, h('div', { class: 'pl-info' }, h('span', {}, sel + ' dari ' + arr.length + ' materi selesai'), h('b', {}, persen + '%')),
+    h('div', { class: 'bar' }, h('i', { style: 'width:' + persen + '%' })));
+  const kartu = arr.map((k, n) => {
+    const p = S.progres.get(k.id);
+    return h('article', { class: 'kartu-materi' + (sudah(k) ? ' tuntas' : '') },
+      h('span', { class: 'km-no' }, sudah(k) ? '✓' : String(n + 1)),
+      h('div', { class: 'km-isi' },
+        h('b', {}, k.judul),
+        k.deskripsi ? isiMat(h('small', { class: 'mat' }), k.deskripsi) : null,
+        h('div', { class: 'km-aksi' },
+          h('button', { class: 'btn kecil emas', onclick: () => { location.hash = 'lihat/' + k.id; } }, sudah(k) ? 'Baca lagi' : p ? 'Lanjut baca' : 'Baca materi'),
+          sudah(k) ? h('span', { class: 'badge ok' }, 'Selesai') : p ? h('span', { class: 'badge buka' }, 'Dibuka') : null)));
+  });
+  ganti(hero, prog, h('h2', { class: 'seri-judul' }, 'Daftar materi'), h('div', { class: 'seri-daftar' }, kartu));
+}
+
+function halBuku(id) {
+  const k = S.konten.find(x => x.id === id);
+  if (!k || k.jenis !== 'ebook') return halDaftar('ebook');
+  const selesai = (S.progres.get(k.id) || {}).selesai, persen = persenBaca(k), b = bacaGet(k.id);
+  const teksMulai = selesai ? 'Baca ulang' : b && b.n > 1 ? 'Lanjutkan membaca · hal. ' + b.n : 'Mulai Membaca';
+  const tSelesai = h('button', { class: 'btn garis', disabled: !!selesai }, selesai ? '✓ Sudah selesai' : 'Tandai selesai');
+  tSelesai.onclick = async () => { tSelesai.disabled = true; await simpanProgres(k.id, true); halBuku(id); };
+  ganti(
+    h('a', { href: '#ebook', class: 'btn kecil garis' }, '← E-book'),
+    h('div', { class: 'buku-detail' },
+      h('div', { class: 'bd-sampul' }, elSampul(k)),
+      h('div', { class: 'bd-isi' },
+        h('span', { class: 'badge' }, k.kategori || 'Umum'),
+        h('h1', {}, k.judul),
+        h('div', { class: 'bd-meta' }, h('span', {}, '📚 E-book PDF'), h('span', {}, selesai ? '✓ Selesai' : persen ? 'Dibaca ' + persen + '%' : 'Belum dibaca')),
+        h('div', { class: 'mini-bar bd-bar' }, h('i', { style: 'width:' + persen + '%' })),
+        h('div', { class: 'bd-tombol' }, h('button', { class: 'btn emas besar', onclick: () => { location.hash = 'lihat/' + k.id; } }, '📖 ' + teksMulai), tSelesai),
+        k.deskripsi ? h('div', { class: 'bd-desk' }, h('h3', {}, 'Tentang e-book ini'), deskripsiLipat(k.deskripsi)) : null)));
+}
+
+// Pembaca layar penuh untuk materi & e-book. "Perkecil layar" kembali ke halaman induk (seri / detail buku).
+async function halBaca(k) {
+  const id = k.id;
+  const induk = k.jenis === 'ebook' ? '#buku/' + id : hashSeri(k.kategori || 'Umum');
+  const urut = k.jenis === 'materi' ? S.konten.filter(x => x.jenis === 'materi' && (x.kategori || 'Umum') === (k.kategori || 'Umum')) : [k];
+  const sesudah = urut[urut.indexOf(k) + 1];
+  const sudah = () => !!(S.progres.get(id) || {}).selesai;
+  const area = h('div', { class: 'penampil' }, h('p', { class: 'redup' }, 'Memuat…'));
+  const tutup = () => { location.hash = induk.slice(1); };
+  const tombol = h('button', { class: 'btn kecil garis' });
+  const segar = () => {
+    tombol.textContent = sudah() ? (sesudah ? 'Berikutnya →' : '✓ Selesai') : 'Tandai selesai';
+    tombol.disabled = sudah() && !sesudah;
+  };
+  tombol.onclick = async () => {
+    if (sudah() && sesudah) { location.hash = 'lihat/' + sesudah.id; return; }
+    tombol.disabled = true; await simpanProgres(id, true); segar();
+  };
+  const bingkai = h('div', { class: 'bingkai penuh' },
+    h('div', { class: 'penuh-bar' }, h('strong', {}, k.judul), tombol, h('button', { class: 'btn kecil emas', onclick: tutup }, '✕ Perkecil layar')), area);
+  const esc = (e) => { if (e.key === 'Escape') tutup(); };
+  document.addEventListener('keydown', esc);
+  window.addEventListener('hashchange', () => document.removeEventListener('keydown', esc), { once: true });
+  ganti(bingkai);
+  document.body.style.overflow = 'hidden';
+  segar();
+  simpanProgres(id, false);
+  try {
+    if (k.tipe === 'drive') {
+      const d = idDrive(k.sumber); if (!d) throw new Error('ID file tidak valid');
+      area.replaceChildren(h('iframe', { class: 'materi', src: 'https://drive.google.com/file/d/' + d + '/preview', title: k.judul, allowfullscreen: true }));
+    } else if (k.tipe === 'r2') {
+      await tampilPdf(k, area);
+    } else {
+      const { data, error } = await db.storage.from('materi-pro').download(k.sumber);
+      if (error) throw error;
+      area.replaceChildren(h('iframe', { class: 'materi', sandbox: 'allow-scripts', title: k.judul, srcdoc: await data.text(), allowfullscreen: true }));
+    }
+  } catch (e) { area.replaceChildren(h('p', { class: 'err' }, 'Konten tidak bisa dimuat: ' + (e.message || 'coba lagi nanti.'))); }
 }
 
 function halDaftar(jenis) {
@@ -268,7 +385,7 @@ function halDaftar(jenis) {
       const sel = arr.filter(k => (S.progres.get(k.id) || {}).selesai).length;
       if (jenis === 'video') { kotak.append(kartuPlaylist(nama, arr, sel, !!q)); return; }
       if (jenis === 'ebook') { kotak.append(h('div', { class: 'kat' }, nama + ' · ' + sel + '/' + arr.length + ' selesai'), h('div', { class: 'rak' }, arr.map(kartuBuku))); return; }
-      kotak.append(h('div', { class: 'kat' }, nama + ' · ' + sel + '/' + arr.length + ' selesai'), h('div', { class: 'daftar' }, arr.map(k => barisItem(k, q ? 0 : ++no))));
+      kotak.append(kartuSeri(nama, arr, sel));
     });
   };
   cari.addEventListener('input', gambar);
@@ -287,6 +404,7 @@ async function simpanProgres(id, selesai) {
 async function halLihat(id) {
   const k = S.konten.find(x => x.id === id);
   if (!k) return halDaftar('materi');
+  if (k.jenis !== 'video') return halBaca(k);
   const semua = urutanTampil(k.jenis);
   const perKat = k.jenis === 'video';               // video: sebelumnya/berikutnya hanya di dalam satu kategori
   const urut = perKat ? semua.filter(x => (x.kategori || 'Umum') === (k.kategori || 'Umum')) : semua;

@@ -444,3 +444,52 @@ dialog.konfirmasi p{margin:0 0 20px}
 .sampul-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;-webkit-user-drag:none;user-select:none}
 .sampul.ada-gambar::after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,rgba(0,0,0,.28),rgba(0,0,0,0) 9%),linear-gradient(180deg,rgba(255,255,255,.12),transparent 30%);pointer-events:none}
 .sampul.ada-gambar .buku-tanda{z-index:2}
+
+/* ===== Materi: seri, hero, kartu materi; E-book: halaman detail; pembaca layar penuh ===== */
+.tumpuk .thumb.thumb-materi{background:linear-gradient(135deg,#7c3aed,#4c1d95);font-size:2rem}
+.seri-kepala .chev-kanan::before{transform:translateX(-2px) rotate(-45deg)}
+.hero-seri{position:relative;overflow:hidden;border-radius:24px;padding:22px 22px 24px;margin-bottom:16px;background:linear-gradient(135deg,#3b1d6e 0%,#6d3fc7 62%,#8b5cf6 100%);box-shadow:0 18px 44px rgba(124,58,237,.3),inset 0 1px 0 rgba(255,255,255,.15)}
+.hero-seri::before{content:'';position:absolute;right:-60px;top:-60px;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.2),transparent 70%)}
+.hero-seri>*{position:relative}
+.hero-kembali{display:inline-block;color:rgba(255,255,255,.8);font-size:.85rem;margin-bottom:14px}
+.hero-tag{display:inline-block;margin-left:10px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);padding:3px 12px;border-radius:99px;font-size:.75rem;letter-spacing:.04em;text-transform:uppercase}
+.hero-seri h1{margin:12px 0 12px;font-size:clamp(1.5rem,5vw,2.2rem);line-height:1.2;color:#fff;overflow-wrap:anywhere}
+.hero-chip{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.hero-chip span{background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.18);padding:5px 12px;border-radius:99px;font-size:.82rem;color:#fff}
+.hero-btn{max-width:100%;white-space:normal;text-align:left}
+.seri-prog{background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:6px}
+.seri-prog .pl-info{display:flex;justify-content:space-between;font-size:.88rem;color:var(--redup)}
+.seri-prog .pl-info b{color:var(--lilac)}
+.seri-prog .bar{height:8px;background:rgba(255,255,255,.08)}
+.seri-judul{font-size:1.1rem;margin:20px 0 10px}
+.seri-daftar{display:grid;gap:12px}
+.kartu-materi{display:flex;gap:14px;align-items:flex-start;padding:16px;border-radius:18px;background:linear-gradient(135deg,rgba(124,58,237,.12),rgba(27,20,39,.9) 60%);border:1px solid rgba(167,139,250,.18);transition:transform .2s,border-color .2s}
+.kartu-materi:hover{transform:translateY(-2px);border-color:rgba(167,139,250,.5)}
+.km-no{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-weight:700;background:linear-gradient(135deg,#8b5cf6,#5b3fa8);color:#fff}
+.kartu-materi.tuntas .km-no{background:linear-gradient(135deg,#4ade80,#22c55e)}
+.km-isi{min-width:0;flex:1}
+.km-isi>b{display:block;font-size:1.02rem;line-height:1.35;overflow-wrap:anywhere}
+.km-isi .mat{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:4px;color:var(--redup);font-size:.88rem}
+.km-aksi{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.buku-detail{display:grid;grid-template-columns:240px 1fr;gap:28px;margin-top:18px;align-items:start}
+.bd-sampul .sampul{width:100%;box-shadow:0 22px 44px rgba(0,0,0,.55),inset 5px 0 0 rgba(255,255,255,.12)}
+.bd-sampul .sampul:hover{transform:none}
+.bd-isi h1{margin:10px 0 10px;overflow-wrap:anywhere}
+.bd-meta{display:flex;flex-wrap:wrap;gap:8px;color:var(--redup);font-size:.88rem}
+.bd-meta span{background:var(--s2);padding:4px 12px;border-radius:99px}
+.bd-bar{max-width:none;margin:14px 0 18px;height:6px}
+.bd-tombol{display:flex;flex-wrap:wrap;gap:10px}
+.btn.besar{padding:13px 26px;font-size:1rem;border-radius:99px}
+.bd-desk{margin-top:24px}
+.bd-desk h3{font-size:1rem;margin:0 0 6px}
+@media(max-width:640px){
+  .buku-detail{grid-template-columns:1fr;gap:20px;justify-items:center}
+  .bd-sampul{width:170px}
+  .bd-isi{width:100%}
+  .bd-tombol .btn{flex:1 1 100%;justify-content:center}
+  .hero-seri{padding:18px 16px 20px;border-radius:20px}
+  .kartu-materi{padding:13px;gap:11px}
+  .km-no{width:32px;height:32px;border-radius:10px;font-size:.9rem}
+}
+.bingkai.penuh .penuh-bar{gap:8px}
+@media(max-width:480px){.bingkai.penuh .penuh-bar strong{font-size:.82rem}.bingkai.penuh .penuh-bar .btn{padding:6px 10px;font-size:.76rem}}
