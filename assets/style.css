@@ -1,4 +1,4 @@
-o@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
 :root{--bg:#110c19;--s1:#1b1427;--s2:#241a33;--line:#33274a;--ungu:#7c22c9;--ungu2:#9a3df0;--lilac:#c9a2ff;--emas:#fbc02d;--teks:#f3ecfb;--redup:#a99bbd;--ok:#4ade80;--salah:#f87171;--r:14px}
 *{box-sizing:border-box;margin:0}
 html{scroll-behavior:smooth}
