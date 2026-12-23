@@ -181,7 +181,6 @@ input:focus,select:focus{outline:2px solid var(--ungu2);outline-offset:1px}
 .penuh-bar{display:none}
 .bingkai.penuh{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;flex-direction:column}
 .bingkai.penuh .penuh-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line)}
-.bingkai.penuh .penuh-bar strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.95rem}
 .bingkai.penuh .penuh-bar .btn{flex:none}
 .bingkai.penuh .penampil{flex:1;min-height:0;display:block}
 .bingkai.penuh .penampil iframe.materi{height:100%;border:0;border-radius:0}
@@ -495,3 +494,15 @@ dialog.konfirmasi p{margin:0 0 20px}
 @media(max-width:480px){.bingkai.penuh .penuh-bar strong{font-size:.82rem}.bingkai.penuh .penuh-bar .btn{padding:6px 10px;font-size:.76rem}}
 .sampul-judul{overflow-wrap:break-word;word-break:normal;hyphens:manual}
 @media(max-width:480px){.sampul-judul{font-size:.8rem}}
+/* pop-up selesai + hitung mundur */
+dialog.selesai-pop{text-align:center;padding:26px 22px 20px;border-color:rgba(167,139,250,.35);background:linear-gradient(160deg,rgba(124,58,237,.18),var(--s1) 55%)}
+.pop-cek{width:52px;height:52px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;font-size:1.5rem;font-weight:700;color:#fff;background:linear-gradient(135deg,#4ade80,#22c55e);box-shadow:0 0 24px rgba(74,222,128,.45)}
+dialog.selesai-pop h3{margin:0 0 6px}
+dialog.selesai-pop p{margin:0 0 16px;overflow-wrap:anywhere}
+.pop-waktu{margin:0 0 16px}
+.pop-waktu .bar{display:block;height:6px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin:0 0 6px}
+.pop-waktu .bar i{display:block;height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,var(--ungu2),var(--emas))}
+.pop-aksi{display:grid;gap:8px}
+.pop-aksi .btn{width:100%;justify-content:center;white-space:normal}
+.btn-teks{background:none;border:0;color:var(--redup);font:inherit;font-size:.9rem;padding:8px;cursor:pointer}
+.btn-teks:hover{color:var(--teks)}
