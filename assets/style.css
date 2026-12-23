@@ -506,3 +506,12 @@ dialog.selesai-pop p{margin:0 0 16px;overflow-wrap:anywhere}
 .pop-aksi .btn{width:100%;justify-content:center;white-space:normal}
 .btn-teks{background:none;border:0;color:var(--redup);font:inherit;font-size:.9rem;padding:8px;cursor:pointer}
 .btn-teks:hover{color:var(--teks)}
+/* judul bilah dengan dropdown */
+.jb{position:relative;min-width:0;flex:1}
+.jb-btn{display:flex;align-items:center;gap:6px;max-width:100%;background:none;border:0;color:var(--teks);font:inherit;font-weight:700;font-size:.95rem;padding:4px 0;cursor:pointer;text-align:left}
+.jb-teks{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jb-panah{flex:none;color:var(--redup);transition:transform .15s}
+.jb.buka .jb-panah{transform:rotate(180deg)}
+.jb-pan{display:none;position:absolute;left:0;top:calc(100% + 6px);z-index:60;width:max-content;max-width:min(86vw,420px);padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--s2);box-shadow:0 14px 34px rgba(0,0,0,.5);font-weight:700;line-height:1.4;overflow-wrap:anywhere}
+.jb.buka .jb-pan{display:block}
+@media(max-width:480px){.jb-btn{font-size:.82rem}}
