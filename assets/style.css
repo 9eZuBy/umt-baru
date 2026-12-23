@@ -515,3 +515,12 @@ dialog.selesai-pop p{margin:0 0 16px;overflow-wrap:anywhere}
 .jb-pan{display:none;position:absolute;left:0;top:calc(100% + 6px);z-index:60;width:max-content;max-width:min(86vw,420px);padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--s2);box-shadow:0 14px 34px rgba(0,0,0,.5);font-weight:700;line-height:1.4;overflow-wrap:anywhere}
 .jb.buka .jb-pan{display:block}
 @media(max-width:480px){.jb-btn{font-size:.82rem}}
+/* perbaikan tombol judul dropdown */
+.jb{flex:0 1 auto;max-width:100%}
+.jb-btn{padding:8px 12px 8px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.05);gap:10px}
+.jb-btn:hover{background:rgba(255,255,255,.1);border-color:rgba(167,139,250,.5)}
+.jb-panah{font-size:0;width:8px;height:8px;border:solid var(--lilac);border-width:0 2px 2px 0;border-radius:1px;transform:rotate(45deg);margin:-4px 2px 0 0}
+.jb.buka .jb-panah{transform:rotate(225deg);margin-top:4px}
+.jb-pan{min-width:100%;box-sizing:border-box}
+.bingkai.penuh .penuh-bar{justify-content:flex-start}
+.bingkai.penuh .penuh-bar>.jb{margin-right:auto}
