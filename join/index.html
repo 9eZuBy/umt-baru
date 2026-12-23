@@ -61,7 +61,7 @@ function tampilAkun(){
   if(!paket) return;
   langkah(user?3:2);
   $('#kotakAkun').hidden=!!user; $('#kotakLanjut').hidden=!user;
-  if(user) $('#halo').textContent='Masuk sebagai '+user.email+'. Paket: '+paket.nama+' ('+rupiah(paket.harga)+').';
+  if(user) $('#halo').textContent='Masuk sebagai '+user.email+'. Paket: '+paket.nama+' ('+rupiah(paket.harga)+').'; const t=user?$('#kotakLanjut'):$('#kotakAkun'); t.style.scrollMarginTop='84px'; setTimeout(()=>t.scrollIntoView({behavior:'smooth',block:'start'}),60);
 }
 async function buatPesanan(){
   const {data,error}=await db.rpc('buat_pesanan',{p_paket:paket.kode});
