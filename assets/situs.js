@@ -2,14 +2,14 @@
 const SITUS = {
   nama: 'UMT Academy',
   videoPerkenalan: 'AiBmbdDu6yw', // ID video YouTube (Unlisted) untuk beranda
-  whatsapp: '6282189524610',      // format internasional tanpa + dan spasi
+  whatsapp: '6285961160545',      // format internasional tanpa + dan spasi
   email: 'umt.math.6174@gmail.com',
   instagram: 'https://instagram.com/umt.6174',
   youtube: 'https://youtube.com/@umt6174',
   tiktok: 'https://tiktok.com/@umt6174',
 
   // ISI DENGAN DATA PEMBAYARAN ASLI ANDA (baris baru dipertahankan)
-  infoBayar: 'Transfer ke:\nBank / E-wallet : ISI DI SINI\nNo. rekening     : ISI DI SINI\nAtas nama        : ISI DI SINI',
+  infoBayar: 'Transfer ke salah satu:\n\nBANK\nSeaBank : 901165420223\nBRI : 515301015679507\n\nE-WALLET (ShopeePay, GoPay, DANA)\nNomor : 085961160545\n\nAtas nama : RIFKI PARTOGI PANJAITAN',
   waktuAktivasi: 'maksimal 1x24 jam setelah bukti pembayaran diterima',
 
   // Cadangan bila database sedang tidak bisa dihubungi. Harga resmi tetap dari tabel "paket" di Supabase.
