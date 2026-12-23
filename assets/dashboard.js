@@ -212,15 +212,42 @@ function kartuPlaylist(nama, arr, sel, terbuka) {
 // ---------- E-book: rak buku + ingatan halaman (disimpan di browser) ----------
 const bacaGet = (id) => { try { return JSON.parse(localStorage.getItem('umt-baca-' + id)) || null; } catch (e) { return null; } };
 const bacaSet = (id, v) => { try { localStorage.setItem('umt-baca-' + id, JSON.stringify(v)); } catch (e) { /* abaikan */ } };
+// Sampul = halaman pertama PDF, dibuat sekali di browser lalu disimpan (kecil, JPEG) agar tidak mengunduh ulang.
+const sampulKey = (k) => 'umt-sampul-' + k.id;
+const sampulGet = (k) => { try { const v = JSON.parse(localStorage.getItem(sampulKey(k))); return v && v.s === k.sumber ? v.d : null; } catch (e) { return null; } };
+let antrianSampul = Promise.resolve();
+function buatSampul(k) {
+  const kerja = async () => {
+    const [lib, { data: { session } }] = await Promise.all([muatPdfJs(), db.auth.getSession()]);
+    if (!session) throw new Error('belum masuk');
+    const pdf = await lib.getDocument({ url: k.sumber, httpHeaders: { Authorization: 'Bearer ' + session.access_token },
+      disableAutoFetch: true, disableStream: true, rangeChunkSize: 131072 }).promise;
+    try {
+      const p = await pdf.getPage(1), v1 = p.getViewport({ scale: 1 });
+      const vp = p.getViewport({ scale: 420 / v1.width });
+      const c = document.createElement('canvas'); c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+      const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+      await p.render({ canvasContext: ctx, viewport: vp }).promise;
+      const d = c.toDataURL('image/jpeg', 0.78); c.width = c.height = 0;
+      try { localStorage.setItem(sampulKey(k), JSON.stringify({ s: k.sumber, d })); } catch (e) { /* penyimpanan penuh: tak masalah */ }
+      return d;
+    } finally { pdf.destroy(); }
+  };
+  const hasil = antrianSampul.then(kerja);       // satu per satu supaya ringan
+  antrianSampul = hasil.catch(() => {});
+  return hasil;
+}
 function kartuBuku(k) {
   let hue = 0; for (const c of k.judul) hue = (hue * 31 + c.charCodeAt(0)) % 360;
   const p = S.progres.get(k.id), selesai = p && p.selesai, b = bacaGet(k.id);
   const persen = selesai ? 100 : (b && b.total ? Math.round(b.n / b.total * 100) : 0);
+  const sampul = h('span', { class: 'sampul', style: '--h:' + (250 + hue % 60) },
+    h('span', { class: 'sampul-ikon' }, '📚'), h('span', { class: 'sampul-judul' }, k.judul),
+    selesai ? h('span', { class: 'buku-tanda' }, '✓') : null);
+  const pasang = (d) => { const img = h('img', { class: 'sampul-img', src: d, alt: '', draggable: 'false' }); sampul.classList.add('ada-gambar'); sampul.prepend(img); };
+  if (k.tipe === 'r2') { const d = sampulGet(k); if (d) pasang(d); else buatSampul(k).then(pasang).catch(() => {}); }
   return h('button', { class: 'buku', onclick: () => bukaKonten(k), title: k.judul },
-    h('span', { class: 'sampul', style: '--h:' + (250 + hue % 60) },
-      h('span', { class: 'sampul-ikon' }, '📚'), h('span', { class: 'sampul-judul' }, k.judul),
-      selesai ? h('span', { class: 'buku-tanda' }, '✓') : null),
-    h('span', { class: 'buku-judul' }, k.judul),
+    sampul, h('span', { class: 'buku-judul' }, k.judul),
     h('span', { class: 'buku-info' }, persen ? (selesai ? 'Selesai' : 'Dibaca ' + persen + '%') : 'Belum dibaca'),
     h('span', { class: 'mini-bar' }, h('i', { style: 'width:' + persen + '%' })));
 }
