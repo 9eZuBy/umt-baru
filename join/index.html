@@ -81,7 +81,7 @@ $('#f').onsubmit=async(e)=>{e.preventDefault();
   try{
     const {data,error}=await db.auth.signUp({email:$('#email').value.trim(),password:$('#kata').value,options:{emailRedirectTo:new URL('../dashboard/',location.href).href,data:{nama:$('#nama').value.trim()}}});
     if(error) throw error;
-    if(!data.session){ pesan('Akun dibuat. Cek emailmu untuk konfirmasi, lalu masuk dan lanjutkan pembelian.',true); b.disabled=false; return; }
+    if(data.user&&data.user.identities&&data.user.identities.length===0){ pesan('Email ini sudah terdaftar. Silakan masuk memakai email dan kata sandi tadi, atau gunakan Lupa kata sandi.'); b.disabled=false; return; } if(!data.session){ pesan('Akun dibuat. Cek emailmu untuk konfirmasi, lalu masuk dan lanjutkan pembelian.',true); b.disabled=false; return; }
     user=data.user; await ambilSesi(); await buatPesanan();
   }catch(err){pesan(pesanError(err));}
   b.disabled=false;
