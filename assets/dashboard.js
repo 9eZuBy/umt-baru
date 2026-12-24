@@ -721,7 +721,7 @@ function daftarLatihan() {
         h('div', { class: 'lat-kepala' },
           h('div', { class: 'lat-ikon', 'aria-hidden': 'true' }, ikon(topik)),
           h('div', { class: 'lat-judul' }, h('h3', {}, topik),
-            h('div', { class: 'meta' }, (baru === 0 && set.length ? '✓ Selesai · ' : '') + set.length + ' soal' + (salah ? ' · ' + salah + ' salah' : '') + (sudahAda && baru ? ' · ' + baru + ' belum' : ''))),
+            h('div', { class: 'meta' }, (set.length && benar === set.length ? '✓ Selesai · ' : '') + set.length + ' soal' + (salah ? ' · ' + salah + ' salah' : '') + (sudahAda && baru ? ' · ' + baru + ' belum' : ''))),
           h('div', { class: 'cincin', style: '--p:' + persen, title: benar + ' dari ' + set.length + ' benar' }, h('span', {}, persen + '%'))),
         tingkat.length > 2 ? h('div', { class: 'chips', role: 'group', 'aria-label': 'Tingkat kesulitan ' + topik },
           ...tingkat.map(n => h('button', { type: 'button', class: 'chip' + (n === t ? ' aktif' : ''), 'aria-pressed': String(n === t), onclick: () => { S.tkt[topik] = n; gambar(); } }, n ? NAMA[n] : 'Semua'))) : null,
