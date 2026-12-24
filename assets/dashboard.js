@@ -692,41 +692,50 @@ async function halLatihan() {
 }
 
 function daftarLatihan() {
-  const topikAda = [...new Set(S.soal.map(s => s.topik))].sort((x, y) => String(x).localeCompare(String(y), 'id'));
-  if (S.topik && !topikAda.includes(S.topik)) S.topik = '';
-  const pakai = S.soal.filter(s => (!S.kesulitan || s.kesulitan === S.kesulitan) && (!S.topik || s.topik === S.topik));
-  const totalBenar = S.soal.filter(s => statusSoal(s.id) === 'benar').length;
+  S.tkt = S.tkt || {};
   const NAMA = { 1: 'Mudah', 2: 'Sedang', 3: 'Sulit' };
-  const pilTopik = h('select', { 'aria-label': 'Topik' }, h('option', { value: '' }, 'Semua topik'), ...topikAda.map(t => h('option', { value: t }, t)));
-  pilTopik.value = S.topik || '';
-  pilTopik.onchange = () => { S.topik = pilTopik.value; daftarLatihan(); };
-  const pilTingkat = h('select', { 'aria-label': 'Tingkat kesulitan' }, h('option', { value: '0' }, 'Semua tingkat'), ...[1, 2, 3].map(n => h('option', { value: String(n) }, NAMA[n])));
-  pilTingkat.value = String(S.kesulitan || 0);
-  pilTingkat.onchange = () => { S.kesulitan = Number(pilTingkat.value); daftarLatihan(); };
-  const pilih = h('div', { class: 'pilih-latihan' },
-    h('label', {}, h('span', {}, 'Topik'), pilTopik), h('label', {}, h('span', {}, 'Tingkat kesulitan'), pilTingkat));
-  const kartu = (judul, set) => {
-    const benar = set.filter(s => statusSoal(s.id) === 'benar').length;
-    const salah = set.filter(s => statusSoal(s.id) === 'salah').length;
-    const baru = set.length - benar - salah;
-    const sisa = set.filter(s => statusSoal(s.id) !== 'benar');
-    const sudahAda = benar + salah > 0;
-    const bar = h('i'); setTimeout(() => bar.style.width = (set.length ? Math.round(benar / set.length * 100) : 0) + '%', 50);
-    return h('div', { class: 'kartu topik' }, h('h3', {}, judul),
-      h('div', { class: 'meta' }, (baru === 0 && set.length ? '✓ Selesai · ' : '') + set.length + ' soal · ' + benar + ' benar' + (salah ? ' · ' + salah + ' salah' : '') + (baru ? ' · ' + baru + ' belum' : '')),
-      h('div', { class: 'bar' }, bar),
-      h('div', { class: 'aksi' }, ...(sudahAda
-        ? [h('button', { class: 'btn kecil', onclick: () => halReview(set, judul) }, 'Review'),
-           sisa.length ? h('button', { class: 'btn kecil garis', onclick: () => jalankan(acak(sisa), judul + ' (belum benar)') }, 'Kerjakan yang belum benar (' + sisa.length + ')') : null,
-           h('button', { class: 'btn kecil garis', onclick: async () => { if (await konfirmasi({ judul: 'Ulangi dari awal?', teks: 'Hasil terakhirmu untuk soal-soal ini akan diganti saat kamu menjawab lagi. Jawaban yang sudah ada tetap bisa kamu lihat sampai saat itu.', ya: 'Ya, ulangi', batal: 'Batal' })) jalankan(acak(set), judul); } }, 'Ulangi dari awal')]
-        : [h('button', { class: 'btn kecil', onclick: () => jalankan(acak(set), judul) }, 'Mulai')])));
+  const topikAda = [...new Set(S.soal.map(s => s.topik))].sort((x, y) => String(x).localeCompare(String(y), 'id'));
+  const totalBenar = S.soal.filter(s => statusSoal(s.id) === 'benar').length;
+  const ikon = (t) => { const x = String(t).toLowerCase(); return x.includes('trigon') ? '📐' : x.includes('aljabar') ? '🧮' : x.includes('kalkulus') ? '∫' : x.includes('logika') ? '🧠' : x.includes('geometri') ? '🔷' : x.includes('statistik') ? '📊' : x.includes('peluang') ? '🎲' : '✍️'; };
+  const kartu = (topik) => {
+    const semua = S.soal.filter(s => s.topik === topik);
+    const wadah = h('div', { class: 'kartu lat-topik' });
+    const gambar = () => {
+      const t = S.tkt[topik] || 0;
+      const set = semua.filter(s => !t || s.kesulitan === t);
+      const benar = set.filter(s => statusSoal(s.id) === 'benar').length;
+      const salah = set.filter(s => statusSoal(s.id) === 'salah').length;
+      const baru = set.length - benar - salah;
+      const sisa = set.filter(s => statusSoal(s.id) !== 'benar');
+      const sudahAda = benar + salah > 0;
+      const persen = set.length ? Math.round(benar / set.length * 100) : 0;
+      const judul = topik + (t ? ' · ' + NAMA[t] : '');
+      const tingkat = [0, 1, 2, 3].filter(n => n === 0 || semua.some(s => s.kesulitan === n));
+      const ulangi = async () => { if (await konfirmasi({ judul: 'Ulangi dari awal?', teks: 'Hasil terakhirmu untuk soal-soal ini akan diganti saat kamu menjawab lagi. Jawaban yang sudah ada tetap bisa kamu lihat sampai saat itu.', ya: 'Ya, ulangi', batal: 'Batal' })) jalankan(acak(set), judul); };
+      const aksi = sudahAda
+        ? [sisa.length ? h('button', { class: 'btn kecil', onclick: () => jalankan(acak(sisa), judul) }, 'Lanjutkan (' + sisa.length + ' lagi)') : h('button', { class: 'btn kecil', onclick: ulangi }, 'Ulangi'),
+           h('button', { class: 'btn kecil garis', onclick: () => halReview(set, judul) }, 'Review'),
+           sisa.length ? h('button', { class: 'btn-teks', onclick: ulangi }, 'Ulangi dari awal') : null]
+        : [h('button', { class: 'btn kecil', onclick: () => jalankan(acak(set), judul) }, 'Mulai')];
+      wadah.replaceChildren(...[
+        h('div', { class: 'lat-kepala' },
+          h('div', { class: 'lat-ikon', 'aria-hidden': 'true' }, ikon(topik)),
+          h('div', { class: 'lat-judul' }, h('h3', {}, topik),
+            h('div', { class: 'meta' }, (baru === 0 && set.length ? '✓ Selesai · ' : '') + set.length + ' soal' + (salah ? ' · ' + salah + ' salah' : '') + (sudahAda && baru ? ' · ' + baru + ' belum' : ''))),
+          h('div', { class: 'cincin', style: '--p:' + persen, title: benar + ' dari ' + set.length + ' benar' }, h('span', {}, persen + '%'))),
+        tingkat.length > 2 ? h('div', { class: 'chips', role: 'group', 'aria-label': 'Tingkat kesulitan ' + topik },
+          ...tingkat.map(n => h('button', { type: 'button', class: 'chip' + (n === t ? ' aktif' : ''), 'aria-pressed': String(n === t), onclick: () => { S.tkt[topik] = n; gambar(); } }, n ? NAMA[n] : 'Semua'))) : null,
+        h('div', { class: 'aksi' }, ...aksi.filter(Boolean))
+      ].filter(Boolean));
+    };
+    gambar();
+    return wadah;
   };
-  const judulPilihan = (S.topik || 'Semua topik') + ' · ' + (NAMA[S.kesulitan] || 'Semua tingkat');
+  const bar = h('i'); setTimeout(() => bar.style.width = (S.soal.length ? Math.round(totalBenar / S.soal.length * 100) : 0) + '%', 50);
   ganti(h('h1', {}, 'Latihan soal'),
     h('p', { class: 'redup' }, S.soal.length ? totalBenar + ' dari ' + S.soal.length + ' soal sudah kamu jawab benar. Hasil terakhir tiap soal disimpan.' : 'Belum ada soal.'),
-    S.soal.length ? pilih : null,
-    S.soal.length ? (pakai.length ? h('div', { style: 'margin-top:14px;max-width:640px' }, kartu(judulPilihan, pakai))
-      : h('p', { class: 'redup', style: 'margin-top:14px' }, 'Belum ada soal untuk pilihan ini. Coba ganti topik atau tingkat kesulitan.')) : null);
+    S.soal.length ? h('div', { class: 'bar lat-total' }, bar) : null,
+    S.soal.length ? h('div', { class: 'lat-grid' }, ...topikAda.map(kartu)) : null);
 }
 
 function jalankan(set, judul) {

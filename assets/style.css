@@ -524,3 +524,22 @@ dialog.selesai-pop p{margin:0 0 16px;overflow-wrap:anywhere}
 .jb-pan{min-width:100%;box-sizing:border-box}
 .bingkai.penuh .penuh-bar{justify-content:flex-start}
 .bingkai.penuh .penuh-bar>.jb{margin-right:auto}
+
+/* Latihan: kartu per topik */
+.lat-total{max-width:640px;margin-top:12px}
+.lat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;margin-top:20px}
+.lat-topik{display:flex;flex-direction:column;gap:16px;padding:20px;border-radius:22px;border:1px solid rgba(167,139,250,.2);background:linear-gradient(135deg,rgba(124,58,237,.16),rgba(27,20,39,.94) 62%);box-shadow:0 12px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06)}
+.lat-kepala{display:flex;align-items:center;gap:14px}
+.lat-ikon{flex:none;width:48px;height:48px;display:grid;place-items:center;font-size:1.5rem;border-radius:14px;background:rgba(124,58,237,.24);border:1px solid rgba(167,139,250,.28)}
+.lat-judul{flex:1;min-width:0}
+.lat-judul h3{margin:0;font-size:1.12rem;letter-spacing:-.01em;overflow-wrap:anywhere}
+.lat-judul .meta{margin-top:2px;color:var(--redup);font-size:.82rem}
+.cincin{--p:0;position:relative;flex:none;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--emas) calc(var(--p) * 1%),rgba(255,255,255,.1) 0)}
+.cincin::before{content:'';position:absolute;inset:5px;border-radius:50%;background:var(--s1)}
+.cincin span{position:relative;font-size:.72rem;font-weight:700}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font:inherit;font-size:.8rem;font-weight:600;padding:6px 14px;border-radius:99px;cursor:pointer;color:var(--redup);background:rgba(255,255,255,.04);border:1px solid rgba(167,139,250,.22);transition:background .2s,color .2s,border-color .2s}
+.chip:hover{border-color:rgba(167,139,250,.55);color:var(--teks)}
+.chip.aktif{color:#1b1427;background:var(--emas);border-color:var(--emas)}
+.lat-topik .aksi{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:auto}
+@media(max-width:480px){.lat-grid{grid-template-columns:1fr}.lat-topik{padding:18px;border-radius:20px}}
