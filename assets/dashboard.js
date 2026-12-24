@@ -13,6 +13,7 @@ async function mulai() {
   document.body.prepend(h('header', { class: 'atas' }, h('div', { class: 'wrap' },
     h('a', { class: 'logo', href: '../' }, h('img', { src: '../assets/logo-192.png', alt: 'Logo UMT Academy', width: '40', height: '40' }), h('span', {}, 'UMT', h('b', {}, 'academy'))),
     h('nav', { class: 'menu' }, h('a', { class: 'tautan', href: '../' }, 'Beranda situs'), h('button', { class: 'btn kecil garis', onclick: keluar }, 'Keluar')))));
+  pasangIngatTab();
   $('#samping').append(...MENU.map(([k, i, t]) => h('a', { href: '#' + k, 'data-k': k }, h('span', { class: 'ik' }, i), t)));
   const { data: { session } } = await db.auth.getSession();
   S.sid = session ? idSesi(session) : null;
@@ -57,12 +58,46 @@ function halSesiLain() {
       h('button', { class: 'btn emas', onclick: async () => { await db.auth.signOut(); location.href = '../login/?next=dashboard'; } }, 'Keluar & masuk lagi'))));
 }
 
+// Ingat tampilan terakhir tiap tab (Materi, Video, Latihan, E-book). Disimpan di browser: tidak memakai egress.
+const TABS = ['materi', 'video', 'latihan', 'ebook'];
+const kunciTab = () => 'umt:tab:' + (S.user ? S.user.id : '');
+function bacaTab() { try { return JSON.parse(localStorage.getItem(kunciTab()) || '{}') || {}; } catch (e) { return {}; } }
+function tulisTab(o) { try { localStorage.setItem(kunciTab(), JSON.stringify(o)); } catch (e) { /* penyimpanan penuh atau dimatikan */ } }
+function catatTab(tab, nilai) { const o = bacaTab(); if (nilai) o[tab] = nilai; else delete o[tab]; tulisTab(o); }
+function catatRun(r) { const o = bacaTab(); o.run = r; tulisTab(o); }
+function hapusRun() { const o = bacaTab(); if (o.run) { delete o.run; tulisTab(o); } }
+function hashValid(hs) {
+  const [k, ...r] = String(hs || '').replace(/^#/, '').split('/'); let id = r.join('/'); try { id = decodeURIComponent(id); } catch (e) { /* biarkan */ }
+  if (k === 'lihat' || k === 'kuis' || k === 'buku') return S.konten.some(x => x.id === id);
+  if (k === 'seri') return S.konten.some(x => x.jenis === 'materi' && (x.kategori || 'Umum') === id);
+  return false;
+}
+function pasangIngatTab() {
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('.samping a[data-k], a[data-resume]');
+    if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    const tab = a.dataset.k || a.dataset.resume;
+    if (!TABS.includes(tab)) return;
+    const sekarang = (document.querySelector('.samping a.on') || {}).dataset;
+    if (sekarang && sekarang.k === tab) {              // menekan tab yang sedang aktif = kembali ke daftarnya
+      catatTab(tab, null);
+      if (tab === 'latihan') { hapusRun(); if (S.soal && location.hash === '#latihan') { e.preventDefault(); daftarLatihan(); } }
+      return;
+    }
+    if (tab === 'latihan') { S.lanjutLatihan = true; return; }
+    const simpan = bacaTab()[tab];
+    if (simpan && hashValid(simpan)) { e.preventDefault(); location.hash = simpan.slice(1); }
+    else if (simpan) catatTab(tab, null);
+  });
+}
+
 function arah() {
   const [k, ...sisa] = (location.hash.slice(1) || 'beranda').split('/');
   let id = sisa.join('/'); try { id = decodeURIComponent(id); } catch (e) { /* biarkan */ }
   document.body.style.overflow = '';
   const menuAktif = k === 'lihat' || k === 'kuis' ? (S.konten.find(x => x.id === id) || {}).jenis : k === 'seri' ? 'materi' : k === 'buku' ? 'ebook' : k;
   document.querySelectorAll('.samping a').forEach(a => a.classList.toggle('on', a.dataset.k === menuAktif));
+  if (S.aktif && !S.sesiLain && TABS.includes(menuAktif)) { if (['lihat', 'seri', 'buku', 'kuis'].includes(k)) catatTab(menuAktif, location.hash); else if (k === menuAktif && k !== 'latihan') catatTab(menuAktif, null); }
   scrollTo(0, 0);
   if (S.sesiLain) return halSesiLain();
   if (k === 'akun') return halAkun();
@@ -113,7 +148,7 @@ async function halBeranda() {
   const lanjut = k || S.konten.find(x => !(S.progres.get(x.id) || {}).selesai);
   if (lanjut) isi().append(h('h3', { style: 'margin:8px 0 10px' }, k ? 'Lanjutkan belajar' : 'Mulai belajar'), barisItem(lanjut));
   isi().append(h('h3', { style: 'margin:24px 0 10px' }, 'Pintasan'),
-    h('div', { class: 'grid g3' }, ...MENU.slice(1, 5).map(([a, i, t]) => h('a', { class: 'kartu', href: '#' + a, style: 'color:var(--teks)' }, h('div', { class: 'ikon' }, i), h('h3', {}, t)))));
+    h('div', { class: 'grid g3' }, ...MENU.slice(1, 5).map(([a, i, t]) => h('a', { class: 'kartu', href: '#' + a, 'data-resume': a, style: 'color:var(--teks)' }, h('div', { class: 'ikon' }, i), h('h3', {}, t)))));
 }
 
 // ---------- Rumus matematika (LaTeX) di deskripsi: $...$ sebaris, $$...$$ satu baris penuh ----------
@@ -690,6 +725,12 @@ async function halLatihan() {
   S.soal = a.data || [];
   S.jawab = new Map((b.data || []).map(r => [r.soal_id, r.benar]));
   S.pilih = new Map((b.data || []).map(r => [r.soal_id, r.dijawab]));
+  const run = S.lanjutLatihan ? bacaTab().run : null; S.lanjutLatihan = false;
+  if (run && Array.isArray(run.ids) && run.ids.length && run.i < run.ids.length) {   // lanjutkan latihan yang tadi ditinggal pindah tab
+    const peta = new Map(S.soal.map(x => [x.id, x])), set = run.ids.map(id => peta.get(id)).filter(Boolean);
+    if (set.length === run.ids.length) return jalankan(set, run.judul, { mulai: run.i, salahAwal: (run.salah || []).map(id => peta.get(id)).filter(Boolean) });
+  }
+  hapusRun();
   daftarLatihan();
 }
 
@@ -815,9 +856,11 @@ async function halKuis(id) {
 }
 
 function jalankan(set, judul, opsi = {}) {
-  const kemFn = opsi.kembali ? opsi.kembali.fn : daftarLatihan, kemAtas = opsi.kembali ? '← ' + opsi.kembali.label : '← Daftar latihan', kemBawah = opsi.kembali ? opsi.kembali.label : 'Kembali ke daftar';
-  let i = 0; const salah = [];
+  const kemFn = opsi.kembali ? opsi.kembali.fn : () => { hapusRun(); daftarLatihan(); }, kemAtas = opsi.kembali ? '← ' + opsi.kembali.label : '← Daftar latihan', kemBawah = opsi.kembali ? opsi.kembali.label : 'Kembali ke daftar';
+  let i = opsi.mulai || 0; const salah = (opsi.salahAwal || []).slice();
+  const simpan = (n) => { if (!opsi.kembali) catatRun({ judul, ids: set.map(x => x.id), i: n, salah: salah.map(x => x.id) }); };
   const hasil = () => {
+    if (!opsi.kembali) hapusRun();
     const total = opsi.semua || set, benar = opsi.sekali ? total.filter(x => S.jawab.get(x.id)).length : set.length - salah.length, persen = Math.round(benar / total.length * 100);
     ganti(h('h1', {}, 'Selesai 🎉'), h('div', { class: 'kotak kunci' }, h('div', { class: 'ik' }, persen === 100 ? '🏆' : persen >= 60 ? '👍' : '💪'),
       h('h2', {}, benar + ' dari ' + total.length + ' benar (' + persen + '%)'),
@@ -831,6 +874,7 @@ function jalankan(set, judul, opsi = {}) {
   };
   const tampil = () => {
     if (i >= set.length) return hasil();
+    simpan(i);
     const s = set[i];
     const bahas = h('div'); const lanjut = h('button', { class: 'btn', hidden: true }, i + 1 === set.length ? 'Lihat hasil' : 'Soal berikutnya →');
     lanjut.onclick = () => { i++; tampil(); };
@@ -844,7 +888,7 @@ function jalankan(set, judul, opsi = {}) {
         opsi.classList.add('selesai');
         tombol[data.kunci] && tombol[data.kunci].classList.add('benar');
         if (!data.benar) { btn.classList.add('salah'); salah.push(s); }
-        S.jawab.set(s.id, data.benar); S.pilih.set(s.id, idx);
+        S.jawab.set(s.id, data.benar); S.pilih.set(s.id, idx); simpan(i + 1);
         bahas.replaceChildren(h('div', { class: 'bahas ' + (data.benar ? 'ok' : 'no') },
           h('b', {}, data.benar ? '✓ Benar!' : '✗ Kurang tepat. Jawaban yang benar: ' + ('ABCDEFGH'[data.kunci] || data.kunci + 1)),
           isiMat(h('p', { class: 'mat' }), data.pembahasan || 'Pembahasan untuk soal ini belum tersedia.')));
