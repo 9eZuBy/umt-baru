@@ -767,7 +767,7 @@ function muatKuis() {
   return S.kuisP;
 }
 function kartuKuis(k) {
-  const kar = h('article', { class: 'kartu-materi kartu-kuis', hidden: true });
+  const kar = h('article', { class: 'kartu-kuis', hidden: true });
   muatKuis().then(async (m) => {
     const ids = m.get(k.id) || [];
     if (!ids.length) return;
@@ -775,14 +775,10 @@ function kartuKuis(k) {
     const rows = b.data || [], benar = rows.filter(r => r.benar).length, n = ids.length, sisa = n - rows.length;
     const label = rows.length === 0 ? 'Mulai kuis' : sisa > 0 ? 'Lanjutkan (' + sisa + ' lagi)' : benar === n ? 'Kerjakan lagi' : 'Review / ulangi';
     kar.replaceChildren(...[
-      h('span', { class: 'km-no' }, '📝'),
-      h('div', { class: 'km-isi' },
-        h('b', {}, 'Kuis: ' + k.judul),
-        h('small', {}, n + ' soal dari isi ' + (k.jenis === 'video' ? 'video' : 'materi') + ' ini' + (rows.length ? ' · ' + benar + ' benar' : '')),
-        h('div', { class: 'km-aksi' },
-          h('button', { class: 'btn kecil', onclick: () => { location.hash = 'kuis/' + k.id; } }, label),
-          rows.length === n && benar === n ? h('span', { class: 'badge ok' }, 'Sempurna') : rows.length ? h('span', { class: 'badge buka' }, rows.length + '/' + n + ' dijawab') : null))
-    ].filter(Boolean));
+      h('span', { class: 'kk-ik' }, '📝'),
+      h('span', { class: 'kk-tx' }, h('b', {}, 'Kuis · ' + n + ' soal'), h('small', {}, rows.length ? benar + ' benar' + (sisa > 0 ? ' · ' + rows.length + '/' + n + ' dijawab' : '') : 'dari isi ' + (k.jenis === 'video' ? 'video' : 'materi') + ' ini')),
+      h('button', { class: 'btn kecil kk-btn', onclick: () => { location.hash = 'kuis/' + k.id; } }, label)
+    ]);
     kar.hidden = false;
   });
   return kar;
