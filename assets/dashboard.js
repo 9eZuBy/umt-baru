@@ -195,7 +195,7 @@ function kartuPlaylist(nama, arr, sel, terbuka) {
   const v = arr[0].tipe === 'youtube' ? idYoutube(arr[0].sumber) : null;
   const lanjut = arr.find(k => !(S.progres.get(k.id) || {}).selesai);
   const buka = terbuka || bukaPlaylist.has(nama);
-  const isi = h('div', { class: 'daftar playlist-isi', hidden: !buka }, arr.map((k, i) => barisVideo(k, i + 1)));
+  const isi = h('div', { class: 'daftar playlist-isi', hidden: !buka }, arr.flatMap((k, i) => [barisVideo(k, i + 1), kartuKuis(k)]));
   const panah = h('span', { class: 'panah', 'aria-hidden': 'true' });
   const kepala = h('button', { class: 'item playlist-kepala', 'aria-expanded': String(buka) },
     h('span', { class: 'tumpuk' + (arr.length > 2 ? ' t3' : arr.length > 1 ? ' t2' : '') },
@@ -295,16 +295,16 @@ function halSeri(nama) {
     h('button', { class: 'btn emas hero-btn', onclick: () => { location.hash = 'lihat/' + (sel === arr.length ? arr[0] : lanjut).id; } }, '▶ ' + mulaiTeks));
   const prog = h('div', { class: 'seri-prog' }, h('div', { class: 'pl-info' }, h('span', {}, sel + ' dari ' + arr.length + ' materi selesai'), h('b', {}, persen + '%')),
     h('div', { class: 'bar' }, h('i', { style: 'width:' + persen + '%' })));
-  const kartu = arr.map((k, n) => {
+  const kartu = arr.flatMap((k, n) => {
     const p = S.progres.get(k.id);
-    return h('article', { class: 'kartu-materi' + (sudah(k) ? ' tuntas' : '') },
+    return [h('article', { class: 'kartu-materi' + (sudah(k) ? ' tuntas' : '') },
       h('span', { class: 'km-no' }, sudah(k) ? '✓' : String(n + 1)),
       h('div', { class: 'km-isi' },
         h('b', {}, k.judul),
         k.deskripsi ? isiMat(h('small', { class: 'mat' }), k.deskripsi) : null,
         h('div', { class: 'km-aksi' },
           h('button', { class: 'btn kecil emas', onclick: () => { location.hash = 'lihat/' + k.id; } }, sudah(k) ? 'Baca lagi' : p ? 'Lanjut baca' : 'Baca materi'),
-          sudah(k) ? h('span', { class: 'badge ok' }, 'Selesai') : p ? h('span', { class: 'badge buka' }, 'Dibuka') : null)));
+          sudah(k) ? h('span', { class: 'badge ok' }, 'Selesai') : p ? h('span', { class: 'badge buka' }, 'Dibuka') : null))), kartuKuis(k)];
   });
   ganti(hero, prog, h('h2', { class: 'seri-judul' }, 'Daftar materi'), h('div', { class: 'seri-daftar' }, kartu));
 }
@@ -754,6 +754,38 @@ function tombolKuis(id) {
   const t = h('button', { type: 'button', class: 'btn kecil garis', hidden: true, onclick: () => { location.hash = 'kuis/' + id; } }, '📝 Kuis');
   jumlahKuis(id).then(n => { if (n) { t.textContent = '📝 Kuis (' + n + ')'; t.hidden = false; } });
   return t;
+}
+S.kuisP = null;
+function muatKuis() {
+  if (!S.kuisP) S.kuisP = (async () => {
+    const a = await db.from('soal').select('id,konten_id').not('konten_id', 'is', null);
+    if (a.error) { S.kuisP = null; return new Map(); }
+    const m = new Map();
+    (a.data || []).forEach(r => { if (!m.has(r.konten_id)) m.set(r.konten_id, []); m.get(r.konten_id).push(r.id); });
+    return m;
+  })();
+  return S.kuisP;
+}
+function kartuKuis(k) {
+  const kar = h('article', { class: 'kartu-materi kartu-kuis', hidden: true });
+  muatKuis().then(async (m) => {
+    const ids = m.get(k.id) || [];
+    if (!ids.length) return;
+    const b = await db.from('jawaban').select('soal_id,benar').in('soal_id', ids);
+    const rows = b.data || [], benar = rows.filter(r => r.benar).length, n = ids.length, sisa = n - rows.length;
+    const label = rows.length === 0 ? 'Mulai kuis' : sisa > 0 ? 'Lanjutkan (' + sisa + ' lagi)' : benar === n ? 'Kerjakan lagi' : 'Review / ulangi';
+    kar.replaceChildren(...[
+      h('span', { class: 'km-no' }, '📝'),
+      h('div', { class: 'km-isi' },
+        h('b', {}, 'Kuis: ' + k.judul),
+        h('small', {}, n + ' soal dari isi ' + (k.jenis === 'video' ? 'video' : 'materi') + ' ini' + (rows.length ? ' · ' + benar + ' benar' : '')),
+        h('div', { class: 'km-aksi' },
+          h('button', { class: 'btn kecil', onclick: () => { location.hash = 'kuis/' + k.id; } }, label),
+          rows.length === n && benar === n ? h('span', { class: 'badge ok' }, 'Sempurna') : rows.length ? h('span', { class: 'badge buka' }, rows.length + '/' + n + ' dijawab') : null))
+    ].filter(Boolean));
+    kar.hidden = false;
+  });
+  return kar;
 }
 async function popupKonten(id, p) {
   const n = await jumlahKuis(id);

@@ -543,3 +543,8 @@ dialog.selesai-pop p{margin:0 0 16px;overflow-wrap:anywhere}
 .chip.aktif{color:#1b1427;background:var(--emas);border-color:var(--emas)}
 .lat-topik .aksi{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:auto}
 @media(max-width:480px){.lat-grid{grid-template-columns:1fr}.lat-topik{padding:18px;border-radius:20px}}
+
+.kartu-kuis{margin-left:26px;margin-top:-4px;border-style:dashed;background:linear-gradient(135deg,rgba(250,204,21,.09),rgba(27,20,39,.9) 60%);border-color:rgba(250,204,21,.35)}
+.kartu-kuis:hover{border-color:rgba(250,204,21,.7)}
+.kartu-kuis .km-no{background:linear-gradient(135deg,#facc15,#f59e0b)}
+.seri-daftar>.kartu-kuis,.playlist-isi>.kartu-kuis{display:flex}
