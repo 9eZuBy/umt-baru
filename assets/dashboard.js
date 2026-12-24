@@ -785,7 +785,11 @@ function kartuKuis(k) {
 }
 async function popupKonten(id, p) {
   const n = await jumlahKuis(id);
-  if (n) p.ekstra = { label: '📝 Kerjakan kuis (' + n + ' soal)', fn: () => { location.hash = 'kuis/' + id; } };
+  if (n) {
+    p.ekstra = { label: '📝 Kerjakan kuis (' + n + ' soal)', fn: () => { location.hash = 'kuis/' + id; } };
+    p.lanjut = null;
+    p.teks = 'Kerjakan kuis untuk menguji pemahamanmu. Setelah kuis selesai, kamu bisa langsung lanjut ke yang berikutnya. Atau kembali ke daftar dulu.';
+  }
   return popupSelesai(p);
 }
 async function halKuis(id) {
@@ -800,7 +804,12 @@ async function halKuis(id) {
   const b = await db.from('jawaban').select('soal_id,benar,dijawab').in('soal_id', set.map(x => x.id));
   S.jawab = new Map([...(S.jawab || new Map()), ...(b.data || []).map(r => [r.soal_id, r.benar])]);
   S.pilih = new Map([...(S.pilih || new Map()), ...(b.data || []).map(r => [r.soal_id, r.dijawab])]);
-  jalankan(set, 'Kuis · ' + k.judul, { kembali });
+  const urut = urutanTampil(k.jenis), nx = urut[urut.indexOf(k) + 1];
+  const nama = k.jenis === 'video' ? 'video' : 'materi';
+  const setelah = nx
+    ? { label: (nx.kategori || 'Umum') !== (k.kategori || 'Umum') ? 'Ke kategori ' + (nx.kategori || 'Umum') : (k.jenis === 'video' ? 'Video' : 'Materi') + ' berikutnya', fn: () => { location.hash = 'lihat/' + nx.id; } }
+    : { label: 'Kembali ke daftar ' + nama, fn: () => { location.hash = k.jenis; } };
+  jalankan(set, 'Kuis · ' + k.judul, { kembali, setelah });
 }
 
 function jalankan(set, judul, opsi = {}) {
@@ -812,8 +821,9 @@ function jalankan(set, judul, opsi = {}) {
       h('h2', {}, benar + ' dari ' + set.length + ' benar (' + persen + '%)'),
       h('p', { class: 'redup' }, judul),
       h('div', { style: 'margin-top:16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap' },
-        salah.length ? h('button', { class: 'btn', onclick: () => jalankan(acak(salah), judul + ' (ulang)', opsi) }, 'Ulangi yang salah (' + salah.length + ')') : null,
-        h('button', { class: salah.length ? 'btn garis' : 'btn', onclick: () => halReview(set, judul, false, opsi) }, 'Review jawaban'),
+        opsi.setelah ? h('button', { class: 'btn emas', onclick: opsi.setelah.fn }, opsi.setelah.label + ' →') : null,
+        salah.length ? h('button', { class: opsi.setelah ? 'btn garis' : 'btn', onclick: () => jalankan(acak(salah), judul + ' (ulang)', opsi) }, 'Ulangi yang salah (' + salah.length + ')') : null,
+        h('button', { class: salah.length || opsi.setelah ? 'btn garis' : 'btn', onclick: () => halReview(set, judul, false, opsi) }, 'Review jawaban'),
         h('button', { class: 'btn garis', onclick: kemFn }, kemBawah))),
       salah.length ? h('div', { style: 'margin-top:18px' }, h('h3', { style: 'margin-bottom:8px' }, 'Perlu diulang'), h('div', { class: 'daftar' }, salah.map(s => h('div', { class: 'item', style: 'cursor:default' }, isiMat(h('span', { class: 'isi mat' }), s.pertanyaan))))) : null);
   };
