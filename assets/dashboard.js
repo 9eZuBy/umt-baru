@@ -126,29 +126,96 @@ async function hitung(tabel, saring) {
   return count || 0;
 }
 
+// Ikon garis (SVG statis, bukan data pengguna) supaya bentuknya sama di semua perangkat.
+const GARIS = {
+  materi: 'M12 6.5C10 5 7 4.5 3.5 4.5v13c3.5 0 6.500.5 8.500 2 2-1.500 5-2 8.500-2v-13C17 4.500 14 5 12 6.500zM12 6.500v13',
+  video: 'M4 5.500h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1zM10 9.200v5.600l4.800-2.800z',
+  latihan: 'M4 20h4L19 9a2.100 2.100 0 0 0-3-3L5 17zM14 8l3 3M13 20h7',
+  ebook: 'M6 3.500h12.500v17H6.500A2 2 0 0 1 4.500 18.500V5A1.500 1.500 0 0 1 6 3.500zM4.500 18.500a2 2 0 0 1 2-2h12M9 7.500h5.500',
+  waktu: 'M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17zM12 7.500V12l3 2',
+  kuis: 'M8 4.500H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-14a1 1 0 0 0-1-1h-2M9 3.500h6v3H9zM9 13.500l2 2 4-4.500',
+  kanan: 'M9 5.500l6.500 6.500L9 18.500'
+};
+function ikonGaris(n) {
+  const N = 'http://www.w3.org/2000/svg', s = document.createElementNS(N, 'svg'), p = document.createElementNS(N, 'path');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'ig'); s.setAttribute('aria-hidden', 'true');
+  p.setAttribute('d', GARIS[n]); s.append(p); return s;
+}
+
+// Isi yang ditawarkan di banner: yang terakhir dibuka dan belum selesai; kalau sudah selesai, yang berikutnya.
+function pilihLanjut() {
+  const sudah = (k) => !!(S.progres.get(k.id) || {}).selesai;
+  const terakhir = [...S.progres.values()].filter(p => p.terakhir_dibuka).sort((a, b) => b.terakhir_dibuka.localeCompare(a.terakhir_dibuka))
+    .map(p => S.konten.find(k => k.id === p.konten_id)).find(Boolean);
+  if (terakhir) {
+    if (!sudah(terakhir)) return { k: terakhir, tag: 'Lanjutkan belajar' };
+    const u = urutanTampil(terakhir.jenis), n = u.slice(u.indexOf(terakhir) + 1).find(k => !sudah(k));
+    if (n) return { k: n, tag: 'Berikutnya untukmu' };
+  }
+  const k = ['materi', 'video', 'ebook'].flatMap(urutanTampil).find(x => !sudah(x));
+  return k ? { k, tag: S.progres.size ? 'Berikutnya untukmu' : 'Mulai dari sini' } : null;
+}
+
 async function halBeranda() {
   const nama = (S.member.nama || S.user.email.split('@')[0]).split(' ')[0];
   const sisa = S.aktif ? sisaHari(S.member.aktif_sampai) : 0;
-  const kotakStatus = S.aktif
-    ? h('div', { class: 'stat' }, h('b', {}, sisa + ' hari'), h('span', {}, 'sisa akses · sampai ' + tanggal(S.member.aktif_sampai)))
-    : h('div', { class: 'stat' }, h('b', {}, 'Belum aktif'), h('span', {}, 'Beli paket untuk mulai'));
-  ganti(h('h1', {}, 'Halo, ' + nama + ' 👋'), h('p', { class: 'redup' }, 'Selamat datang di UMT Academy.'));
-  if (!S.aktif) { isi().append(kotakStatus, h('div', { style: 'height:16px' }), h('div', { class: 'kotak kunci' }, h('p', { class: 'redup', style: 'margin-bottom:14px' }, 'Kamu belum punya paket aktif. Jika sudah membayar, tunggu verifikasi lalu muat ulang halaman ini.'), h('a', { class: 'btn emas', href: '../join/' }, 'Beli akses'))); return; }
-  const total = S.konten.length, selesai = [...S.progres.values()].filter(p => p.selesai).length;
-  const persen = total ? Math.round(selesai / total * 100) : 0;
-  const bar = h('i'); const stat = h('div', { class: 'statistik' }, kotakStatus,
-    h('div', { class: 'stat' }, h('b', {}, selesai + '/' + total), h('span', {}, 'materi & video selesai'), h('div', { class: 'bar' }, bar)));
-  isi().append(stat);
-  setTimeout(() => bar.style.width = persen + '%', 50);
-  const [dijawab, benar] = await Promise.all([hitung('jawaban'), hitung('jawaban', q => q.eq('benar', true))]);
-  stat.append(h('div', { class: 'stat' }, h('b', {}, dijawab), h('span', {}, 'soal dijawab')),
-    h('div', { class: 'stat' }, h('b', {}, dijawab ? Math.round(benar / dijawab * 100) + '%' : '-'), h('span', {}, 'jawaban benar')));
-  const terakhir = [...S.progres.values()].filter(p => p.terakhir_dibuka).sort((a, b) => b.terakhir_dibuka.localeCompare(a.terakhir_dibuka))[0];
-  const k = terakhir && S.konten.find(x => x.id === terakhir.konten_id);
-  const lanjut = k || S.konten.find(x => !(S.progres.get(x.id) || {}).selesai);
-  if (lanjut) isi().append(h('h3', { style: 'margin:8px 0 10px' }, k ? 'Lanjutkan belajar' : 'Mulai belajar'), barisItem(lanjut));
-  isi().append(h('h3', { style: 'margin:24px 0 10px' }, 'Pintasan'),
-    h('div', { class: 'grid g3' }, ...MENU.slice(1, 5).map(([a, i, t]) => h('a', { class: 'kartu', href: '#' + a, 'data-resume': a, style: 'color:var(--teks)' }, h('div', { class: 'ikon' }, i), h('h3', {}, t)))));
+  const hampir = S.aktif && sisa <= 7;
+  const kepala = h('div', { class: 'br-kepala' }, h('div', {}, h('h1', {}, 'Halo, ' + nama), h('p', { class: 'redup' }, S.aktif ? 'Mau belajar apa hari ini?' : 'Selamat datang di UMT Academy.')),
+    S.aktif ? h('a', { class: 'br-akses' + (hampir ? ' hampir' : ''), href: hampir ? '../join/' : '#akun', title: 'Aktif sampai ' + tanggal(S.member.aktif_sampai) },
+      ikonGaris('waktu'), h('span', {}, 'Akses ' + sisa + ' hari lagi'), hampir ? h('b', {}, 'Perpanjang') : null) : null);
+  const exp = S.member.aktif_sampai;
+  if (!S.aktif) { ganti(kepala, h('div', { class: 'kotak kunci', style: 'margin-top:20px' }, h('h2', {}, exp ? 'Masa aksesmu sudah berakhir' : 'Akses belum aktif'), h('p', { class: 'redup', style: 'margin:8px 0 18px' }, exp ? 'Berakhir pada ' + tanggal(exp) + '. Progres belajarmu tetap tersimpan.' : 'Kamu belum punya paket aktif. Jika sudah membayar, tunggu verifikasi lalu muat ulang halaman ini.'), h('a', { class: 'btn emas', href: '../join/' }, exp ? 'Perpanjang akses' : 'Beli akses'))); return; }
+
+  const sudah = (k) => !!(S.progres.get(k.id) || {}).selesai;
+  const total = S.konten.length, selesai = S.konten.filter(sudah).length, persen = total ? Math.round(selesai / total * 100) : 0;
+  const pilih = pilihLanjut();
+  let banner;
+  if (pilih) {
+    const k = pilih.k, v = k.jenis === 'video' && k.tipe === 'youtube' ? idYoutube(k.sumber) : null;
+    const dibuka = S.progres.has(k.id), kata = { materi: ['Mulai baca', 'Lanjut baca'], video: ['Tonton', 'Lanjut menonton'], ebook: ['Buka e-book', 'Lanjut membaca'] }[k.jenis];
+    banner = h('section', { class: 'br-banner' },
+      h('div', { class: 'br-teks' }, h('span', { class: 'br-tag' }, pilih.tag), h('h2', {}, k.judul),
+        h('p', {}, { materi: 'Materi', video: 'Video', ebook: 'E-book' }[k.jenis] + ' · ' + (k.kategori || 'Umum')),
+        h('a', { class: 'btn emas', href: (k.jenis === 'ebook' ? '#buku/' : '#lihat/') + k.id }, kata[dibuka ? 1 : 0])),
+      h('div', { class: 'br-gambar' + (v ? ' ada' : '') }, v ? h('img', { src: 'https://i.ytimg.com/vi/' + v + '/mqdefault.jpg', alt: '', referrerpolicy: 'no-referrer' }) : ikonGaris(k.jenis)));
+  } else banner = h('section', { class: 'br-banner' }, h('div', { class: 'br-teks' }, h('span', { class: 'br-tag' }, total ? 'Semua selesai' : 'Segera hadir'),
+    h('h2', {}, total ? 'Kamu sudah menyelesaikan semua isi' : 'Isi sedang disiapkan'), h('p', {}, 'Asah lagi dengan latihan soal.'), h('a', { class: 'btn emas', href: '#latihan', 'data-resume': 'latihan' }, 'Buka latihan')));
+
+  const angka = (teks) => { const b = h('b', {}, '–'); return [b, h('div', {}, b, h('span', {}, teks))]; };
+  const [bJawab, eJawab] = angka('soal dijawab'), [bBenar, eBenar] = angka('jawaban benar');
+  const ring = h('div', { class: 'cincin br-cincin', style: '--p:' + persen }, h('span', {}, persen + '%'));
+  const ringkas = h('section', { class: 'br-kartu br-ringkas' }, ring,
+    h('div', { class: 'br-angka' }, h('div', {}, h('b', {}, selesai + '/' + total), h('span', {}, 'konten selesai')), eJawab, eBenar));
+
+  const baris = (jenis, judul, sel, tot, satuan) => {
+    const ket = h('small', {}, tot == null ? 'Memuat…' : sel + ' dari ' + tot + ' ' + satuan), bar = h('i', { style: 'width:' + (tot ? Math.round(sel / tot * 100) : 0) + '%' });
+    const el = h('a', { class: 'br-baris', href: '#' + jenis, 'data-resume': jenis }, h('span', { class: 'br-ik' }, ikonGaris(jenis)),
+      h('span', { class: 'br-isi' }, h('span', { class: 'br-atas' }, h('b', {}, judul), ket), h('span', { class: 'mini-bar' }, bar)), ikonGaris('kanan'));
+    return { el, isi: (s, t) => { ket.textContent = s + ' dari ' + t + ' ' + satuan; bar.style.width = (t ? Math.round(s / t * 100) : 0) + '%'; } };
+  };
+  const per = (j, judul) => { const a = S.konten.filter(k => k.jenis === j); return baris(j, judul, a.filter(sudah).length, a.length, 'selesai').el; };
+  const latihan = baris('latihan', 'Latihan', 0, null, 'dijawab');
+  const progres = h('section', { class: 'br-kartu' }, h('h3', {}, 'Progres belajar'), per('materi', 'Materi'), per('video', 'Video'), latihan.el, per('ebook', 'E-book'));
+  const kuis = h('section', { class: 'br-kartu', hidden: true });
+  const bawah = h('div', { class: 'br-bawah satu' }, progres, kuis);
+  ganti(kepala, h('div', { class: 'br-atas-grid' }, banner, ringkas), bawah);
+
+  // Angka jawaban dan kuis menyusul supaya halaman langsung tampil.
+  try {
+    const [j, bank, peta] = await Promise.all([db.from('jawaban').select('soal_id,benar'), hitung('soal', q => q.is('konten_id', null)), muatKuis()]);
+    const jawab = j.data || [], idKuis = new Set([...peta.values()].flat()), dijawab = new Set(jawab.map(r => r.soal_id));
+    bJawab.textContent = jawab.length;
+    bBenar.textContent = jawab.length ? Math.round(jawab.filter(r => r.benar).length / jawab.length * 100) + '%' : '–';
+    latihan.isi(jawab.filter(r => !idKuis.has(r.soal_id)).length, bank);
+    // Kuis yang menunggu: isinya sudah selesai dipelajari, atau kuisnya sudah mulai dikerjakan.
+    const tunggu = S.konten.filter(k => peta.has(k.id)).map(k => { const ids = peta.get(k.id); return { k, n: ids.length, d: ids.filter(i => dijawab.has(i)).length }; })
+      .filter(x => x.d < x.n && (x.d || sudah(x.k))).slice(0, 3);
+    if (tunggu.length) {
+      kuis.append(h('h3', {}, 'Kuis menunggu'), ...tunggu.map(x => h('a', { class: 'br-baris', href: '#kuis/' + x.k.id }, h('span', { class: 'br-ik emas' }, ikonGaris('kuis')),
+        h('span', { class: 'br-isi' }, h('b', { class: 'br-judul' }, x.k.judul), h('small', {}, x.d ? x.n - x.d + ' soal lagi' : x.n + ' soal')), ikonGaris('kanan'))));
+      kuis.hidden = false; bawah.classList.remove('satu');
+    }
+  } catch (e) { /* angka tetap kosong; halaman tetap bisa dipakai */ }
 }
 
 // ---------- Rumus matematika (LaTeX) di deskripsi: $...$ sebaris, $$...$$ satu baris penuh ----------
