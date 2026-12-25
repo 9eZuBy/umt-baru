@@ -119,13 +119,6 @@ function halKunci() {
     h('a', { class: 'btn emas', href: '../join/' }, exp ? 'Perpanjang akses' : 'Beli akses')));
 }
 
-async function hitung(tabel, saring) {
-  let q = db.from(tabel).select('*', { count: 'exact', head: true });
-  if (saring) q = saring(q);
-  const { count } = await q;
-  return count || 0;
-}
-
 // Ikon garis (SVG statis, bukan data pengguna) supaya bentuknya sama di semua perangkat.
 const GARIS = {
   materi: 'M12 6.5C10 5 7 4.5 3.5 4.5v13c3.5 0 6.500.5 8.500 2 2-1.500 5-2 8.500-2v-13C17 4.500 14 5 12 6.500zM12 6.500v13',
@@ -187,14 +180,14 @@ async function halBeranda() {
   const ringkas = h('section', { class: 'br-kartu br-ringkas' }, ring,
     h('div', { class: 'br-angka' }, h('div', {}, h('b', {}, selesai + '/' + total), h('span', {}, 'konten selesai')), eJawab, eBenar));
 
-  const baris = (jenis, judul, sel, tot, satuan) => {
-    const ket = h('small', {}, tot == null ? 'Memuat…' : sel + ' dari ' + tot + ' ' + satuan), bar = h('i', { style: 'width:' + (tot ? Math.round(sel / tot * 100) : 0) + '%' });
+  const baris = (jenis, judul, sel, tot, satuan, dibuka = 0) => {
+    const ket = h('small', {}, tot == null ? 'Memuat…' : (dibuka ? dibuka + ' dibuka · ' : '') + sel + ' dari ' + tot + ' ' + satuan), bar = h('i', { style: 'width:' + (tot ? Math.round(sel / tot * 100) : 0) + '%' });
     const el = h('a', { class: 'br-baris', href: '#' + jenis, 'data-resume': jenis }, h('span', { class: 'br-ik' }, ikonGaris(jenis)),
       h('span', { class: 'br-isi' }, h('span', { class: 'br-atas' }, h('b', {}, judul), ket), h('span', { class: 'mini-bar' }, bar)), ikonGaris('kanan'));
-    return { el, isi: (s, t) => { ket.textContent = s + ' dari ' + t + ' ' + satuan; bar.style.width = (t ? Math.round(s / t * 100) : 0) + '%'; } };
+    return { el, gagal: () => { ket.textContent = 'Belum bisa dimuat'; }, isi: (s, t) => { ket.textContent = s + ' dari ' + t + ' ' + satuan; bar.style.width = (t ? Math.round(s / t * 100) : 0) + '%'; } };
   };
-  const per = (j, judul) => { const a = S.konten.filter(k => k.jenis === j); return baris(j, judul, a.filter(sudah).length, a.length, 'selesai').el; };
-  const latihan = baris('latihan', 'Latihan', 0, null, 'dijawab');
+  const per = (j, judul) => { const a = S.konten.filter(k => k.jenis === j); return baris(j, judul, a.filter(sudah).length, a.length, 'selesai', a.filter(k => S.progres.has(k.id) && !sudah(k)).length).el; };
+  const latihan = baris('latihan', 'Latihan', 0, null, 'benar');
   const progres = h('section', { class: 'br-kartu' }, h('h3', {}, 'Progres belajar'), per('materi', 'Materi'), per('video', 'Video'), latihan.el, per('ebook', 'E-book'));
   const kuis = h('section', { class: 'br-kartu', hidden: true });
   const bawah = h('div', { class: 'br-bawah satu' }, progres, kuis);
@@ -202,11 +195,12 @@ async function halBeranda() {
 
   // Angka jawaban dan kuis menyusul supaya halaman langsung tampil.
   try {
-    const [j, bank, peta] = await Promise.all([db.from('jawaban').select('soal_id,benar'), hitung('soal', q => q.is('konten_id', null)), muatKuis()]);
-    const jawab = j.data || [], idKuis = new Set([...peta.values()].flat()), dijawab = new Set(jawab.map(r => r.soal_id));
+    const [j, bank, peta] = await Promise.all([db.from('jawaban').select('soal_id,benar'), db.from('soal').select('id').is('konten_id', null), muatKuis()]);
+    if (j.error || bank.error) throw j.error || bank.error;
+    const jawab = j.data || [], benar = new Set(jawab.filter(r => r.benar).map(r => r.soal_id)), dijawab = new Set(jawab.map(r => r.soal_id));
     bJawab.textContent = jawab.length;
-    bBenar.textContent = jawab.length ? Math.round(jawab.filter(r => r.benar).length / jawab.length * 100) + '%' : '–';
-    latihan.isi(jawab.filter(r => !idKuis.has(r.soal_id)).length, bank);
+    bBenar.textContent = jawab.length ? Math.round(benar.size / jawab.length * 100) + '%' : '–';
+    latihan.isi(bank.data.filter(x => benar.has(x.id)).length, bank.data.length);   // dihitung sama seperti di tab Latihan
     // Kuis yang menunggu: isinya sudah selesai dipelajari, atau kuisnya sudah mulai dikerjakan.
     const tunggu = S.konten.filter(k => peta.has(k.id)).map(k => { const ids = peta.get(k.id); return { k, n: ids.length, d: ids.filter(i => dijawab.has(i)).length }; })
       .filter(x => x.d < x.n && (x.d || sudah(x.k))).slice(0, 3);
@@ -215,7 +209,7 @@ async function halBeranda() {
         h('span', { class: 'br-isi' }, h('b', { class: 'br-judul' }, x.k.judul), h('small', {}, x.d ? x.n - x.d + ' soal lagi' : x.n + ' soal')), ikonGaris('kanan'))));
       kuis.hidden = false; bawah.classList.remove('satu');
     }
-  } catch (e) { /* angka tetap kosong; halaman tetap bisa dipakai */ }
+  } catch (e) { latihan.gagal(); }
 }
 
 // ---------- Rumus matematika (LaTeX) di deskripsi: $...$ sebaris, $$...$$ satu baris penuh ----------
