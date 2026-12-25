@@ -229,6 +229,12 @@ function muatKatex() {
   });
   return katexMuat;
 }
+// Gambar soal (SVG dari database) dipasang sebagai <img> supaya isinya tidak bisa menjalankan skrip.
+function gambarSoal(svg) {
+  if (!svg) return null;
+  const judul = (svg.match(/<title>([^<]*)<\/title>/) || [])[1] || 'Gambar soal';
+  return h('img', { class: 'gambar-soal', alt: judul, src: 'data:image/svg+xml,' + encodeURIComponent(svg) });
+}
 function isiMat(el, teks) {
   el.textContent = teks;
   if (!teks.includes('$')) return el;
@@ -784,7 +790,7 @@ const statusSoal = (id) => (S.jawab.has(id) ? (S.jawab.get(id) ? 'benar' : 'sala
 async function halLatihan() {
   ganti(h('h1', {}, 'Latihan soal'), h('p', { class: 'redup' }, 'Memuat soal…'));
   const [a, b] = await Promise.all([
-    db.from('soal').select('id,topik,kesulitan,pertanyaan,pilihan').is('konten_id', null),
+    db.from('soal').select('id,topik,kesulitan,pertanyaan,pilihan,gambar').is('konten_id', null),
     db.from('jawaban').select('soal_id,benar,dijawab')
   ]);
   if (a.error) { ganti(h('h1', {}, 'Latihan soal'), h('p', { class: 'err' }, 'Soal tidak bisa dimuat. Coba muat ulang halaman.')); return; }
@@ -904,7 +910,7 @@ async function halKuis(id) {
   const k = S.konten.find(x => x.id === id);
   if (!k) return halDaftar('materi');
   ganti(h('h1', {}, 'Kuis'), h('p', { class: 'redup' }, 'Memuat kuis…'));
-  const a = await db.from('soal').select('id,topik,kesulitan,pertanyaan,pilihan').eq('konten_id', id).order('kesulitan');
+  const a = await db.from('soal').select('id,topik,kesulitan,pertanyaan,pilihan,gambar').eq('konten_id', id).order('kesulitan');
   if (a.error) { ganti(h('h1', {}, 'Kuis'), h('p', { class: 'err' }, 'Kuis tidak bisa dimuat. Coba muat ulang halaman.')); return; }
   const set = a.data || [];
   const kembali = { label: 'Kembali ke ' + (k.jenis === 'video' ? 'video' : 'materi'), fn: () => { location.hash = 'lihat/' + id; } };
@@ -958,7 +964,7 @@ function jalankan(set, judul, opsi = {}) {
         S.jawab.set(s.id, data.benar); S.pilih.set(s.id, idx); simpan(i + 1);
         bahas.replaceChildren(h('div', { class: 'bahas ' + (data.benar ? 'ok' : 'no') },
           h('b', {}, data.benar ? '✓ Benar!' : '✗ Kurang tepat. Jawaban yang benar: ' + ('ABCDEFGH'[data.kunci] || data.kunci + 1)),
-          isiMat(h('p', { class: 'mat' }), data.pembahasan || 'Pembahasan untuk soal ini belum tersedia.')));
+          isiMat(h('p', { class: 'mat' }), data.pembahasan || 'Pembahasan untuk soal ini belum tersedia.'), gambarSoal(data.gambar_bahas)));
         lanjut.hidden = false; lanjut.focus();
       });
       return btn;
@@ -970,7 +976,7 @@ function jalankan(set, judul, opsi = {}) {
       h('div', { class: 'bar', style: 'margin:10px 0 14px' }, bar),
       h('div', { class: 'kotak soal' },
         h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, h('span', { class: 'badge' }, s.topik), h('span', { class: 'badge' }, TINGKAT[s.kesulitan] || '')),
-        isiMat(h('div', { class: 'tanya mat' }), s.pertanyaan), opsi, bahas, h('div', { style: 'margin-top:14px' }, lanjut)));
+        isiMat(h('div', { class: 'tanya mat' }), s.pertanyaan), gambarSoal(s.gambar), opsi, bahas, h('div', { style: 'margin-top:14px' }, lanjut)));
   };
   tampil();
 }
@@ -1003,10 +1009,10 @@ async function halReview(set, judul, hanyaSalah = false, opsi = {}) {
       h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' },
         h('span', { class: 'badge' }, 'Soal ' + no), h('span', { class: 'badge' }, s.topik), h('span', { class: 'badge' }, TINGKAT[s.kesulitan] || ''),
         h('span', { class: benar ? 'ok-teks' : 'salah-teks' }, benar ? '✓ Benar' : '✗ Salah')),
-      isiMat(h('div', { class: 'tanya mat' }), s.pertanyaan), opsi,
+      isiMat(h('div', { class: 'tanya mat' }), s.pertanyaan), gambarSoal(s.gambar), opsi,
       h('div', { class: 'bahas ' + (benar ? 'ok' : 'no') },
         h('b', {}, 'Pembahasan'),
-        isiMat(h('p', { class: 'mat' }), k.pembahasan || 'Pembahasan untuk soal ini belum tersedia.')));
+        isiMat(h('p', { class: 'mat' }), k.pembahasan || 'Pembahasan untuk soal ini belum tersedia.'), gambarSoal(k.gambar_bahas)));
   };
   ganti(h('div', { class: 'jejak' }, h('button', { class: 'btn kecil garis', onclick: kemFn }, kemAtas), h('span', { class: 'redup' }, judul)),
     h('h1', { style: 'margin:14px 0 4px' }, 'Review jawaban'),

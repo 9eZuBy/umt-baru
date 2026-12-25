@@ -703,3 +703,7 @@ dialog.selesai-pop p{margin:0 0 16px;overflow-wrap:anywhere}
 .playlist-isi{gap:4px}
 .playlist-isi>.video-item:not(:first-child){margin-top:12px}
 .playlist-isi>.kartu-kuis{margin-top:0}
+
+/* Gambar di soal dan pembahasan */
+.gambar-soal{display:block;width:100%;max-width:400px;height:auto;margin:0 auto 18px}
+.bahas .gambar-soal{max-width:340px;margin:12px auto 0}
