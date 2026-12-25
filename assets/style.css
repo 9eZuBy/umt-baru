@@ -664,3 +664,34 @@ dialog.selesai-pop p{margin:0 0 16px;overflow-wrap:anywhere}
 @media(max-width:640px){.kotak,.item,.playlist-kepala,.pl-panel,.kartu-materi,.seri-prog,.lat-topik,.kotak.soal,.hero-seri{border-radius:18px}.lat-topik{gap:14px}.chip{padding:6px 12px}}
 .lat-topik .chips{flex-wrap:nowrap}
 .lat-topik .chip{flex:1 1 auto;padding:7px 8px;font-size:.78rem;text-align:center;white-space:nowrap}
+
+/* ===== Akun ===== */
+.ak-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;margin-top:18px;align-items:start}
+.ak-grid>div{display:grid;gap:16px;min-width:0}
+.ak-profil{display:flex;align-items:center;gap:16px}
+.ak-foto{flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--ungu);color:#fff;font-size:1.35rem;font-weight:700}
+.ak-profil h2{font-size:1.2rem;margin:0 0 2px;overflow-wrap:anywhere}
+.ak-profil p{font-size:.88rem;overflow-wrap:anywhere}
+.ak-atas{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ak-atas h3{margin:0}
+.ak-sisa{font-size:1rem;margin-top:10px}
+.ak-sisa b{font-size:2.6rem;line-height:1.1;font-weight:800;letter-spacing:-.02em}
+.ak-akses .redup{font-size:.9rem;margin:4px 0 16px}
+.ak-akses .btn{width:100%}
+.ak-akses.hampir{border-color:var(--emas)}
+.ak-akses.hampir .ak-sisa b{color:var(--emas)}
+.ak-pesanan{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.ak-pesanan:first-child{border-top:0}
+.ak-pesanan small{display:block;overflow-wrap:anywhere}
+.ak-kanan{flex:none;display:grid;gap:4px;justify-items:end}
+.ak-kanan b{font-size:.95rem;font-weight:600}
+.badge.tunggu{background:rgba(251,192,45,.14);color:var(--emas)}
+.badge.tolak{background:rgba(248,113,113,.14);color:var(--salah)}
+.ak-sandi label{display:block;font-size:.88rem;margin-bottom:8px}
+.ak-kolom{position:relative}
+.ak-kolom input{padding-right:116px}
+.ak-lihat{position:absolute;right:6px;top:50%;transform:translateY(-50%);padding:7px 10px;border:0;border-radius:8px;background:none;color:var(--lilac);font:600 .82rem Poppins,sans-serif;cursor:pointer}
+.ak-lihat:hover{background:var(--s2)}
+.ak-sandi #pesan{margin:8px 0}
+@media(max-width:1000px){.ak-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.ak-grid,.ak-grid>div{gap:12px}.ak-foto{width:54px;height:54px;font-size:1.15rem}.ak-sandi .btn{width:100%}}

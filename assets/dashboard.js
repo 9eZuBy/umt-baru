@@ -1022,27 +1022,41 @@ async function halReview(set, judul, hanyaSalah = false, opsi = {}) {
 }
 
 async function halAkun() {
-  ganti(h('h1', {}, 'Akun'));
-  const m = S.member;
-  isi().append(h('div', { class: 'kotak', style: 'margin:16px 0' },
-    h('div', { class: 'baris' }, h('span', { class: 'redup' }, 'Nama'), h('b', {}, m.nama || '-')),
-    h('div', { class: 'baris' }, h('span', { class: 'redup' }, 'Email'), h('b', {}, S.user.email)),
-    h('div', { class: 'baris' }, h('span', { class: 'redup' }, 'Status'), h('b', {}, S.aktif ? 'Aktif sampai ' + tanggal(m.aktif_sampai) : 'Belum aktif')),
-    h('div', { style: 'margin-top:12px' }, h('a', { class: 'btn kecil emas', href: '../join/' }, S.aktif ? 'Perpanjang akses' : 'Beli akses'))));
-  const riwayat = h('div', { class: 'kotak', style: 'margin-bottom:16px' }, h('h3', {}, 'Riwayat pesanan'), h('p', { class: 'redup' }, 'Memuat…'));
-  isi().append(riwayat);
-  const { data } = await db.from('pesanan').select('kode,paket,harga,status,dibuat').order('dibuat', { ascending: false });
-  riwayat.replaceChildren(h('h3', { style: 'margin-bottom:8px' }, 'Riwayat pesanan'),
-    ...(data && data.length ? data.map(o => h('div', { class: 'baris baris-pesanan' },
-      h('span', {}, h('b', {}, o.kode), h('small', { class: 'redup', style: 'display:block' }, o.paket + ' · ' + rupiah(o.harga) + ' · ' + tanggal(o.dibuat))),
-      h('span', { class: 'badge ' + (o.status === 'aktif' ? 'ok' : '') }, { menunggu: 'Menunggu pembayaran', aktif: 'Aktif', ditolak: 'Ditolak' }[o.status] || o.status))) : [h('p', { class: 'redup' }, 'Belum ada pesanan.')]));
-  const kata = h('input', { type: 'password', minlength: '6', required: true, autocomplete: 'new-password', placeholder: 'Kata sandi baru' });
-  const ps = h('p', { id: 'pesan', role: 'status' });
-  const f = h('form', { class: 'form kotak', onsubmit: async (e) => {
-    e.preventDefault(); const { error } = await db.auth.updateUser({ password: kata.value });
-    if (error) pesan(pesanError(error)); else { pesan('Kata sandi diperbarui.', true); kata.value = ''; }
-  } }, h('h3', {}, 'Ganti kata sandi'), kata, ps, h('button', { class: 'btn kecil' }, 'Simpan'));
-  isi().append(f);
+  const m = S.member, nama = m.nama || S.user.email.split('@')[0], sampai = m.aktif_sampai;
+  const inisial = nama.trim().split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase();
+  const sisa = S.aktif ? sisaHari(sampai) : 0, hampir = S.aktif && sisa <= 7;
+  const profil = h('section', { class: 'br-kartu ak-profil' }, h('span', { class: 'ak-foto', 'aria-hidden': 'true' }, inisial),
+    h('div', { class: 'br-isi' }, h('h2', {}, nama), h('p', { class: 'redup' }, S.user.email)));
+  const akses = h('section', { class: 'br-kartu ak-akses' + (hampir ? ' hampir' : '') },
+    h('div', { class: 'ak-atas' }, h('h3', {}, 'Masa akses'), h('span', { class: 'badge ' + (S.aktif ? 'ok' : '') }, S.aktif ? 'Aktif' : sampai ? 'Berakhir' : 'Belum aktif')),
+    S.aktif ? h('p', { class: 'ak-sisa' }, h('b', {}, String(sisa)), ' hari lagi') : null,
+    h('p', { class: 'redup' }, S.aktif ? 'Sampai ' + tanggal(sampai) : sampai ? 'Berakhir pada ' + tanggal(sampai) + '. Progres belajarmu tetap tersimpan.' : 'Pilih paket untuk membuka semua isi.'),
+    h('a', { class: 'btn emas', href: '../join/' }, S.aktif || sampai ? 'Perpanjang akses' : 'Beli akses'));
+
+  const daftar = h('div', {}, h('p', { class: 'redup' }, 'Memuat…'));
+  const riwayat = h('section', { class: 'br-kartu' }, h('h3', {}, 'Riwayat pesanan'), daftar);
+
+  const kata = h('input', { type: 'password', minlength: '6', required: true, autocomplete: 'new-password', id: 'sandi-baru' });
+  const lihat = h('button', { type: 'button', class: 'ak-lihat', 'aria-pressed': 'false', onclick: () => { const b = kata.type === 'password'; kata.type = b ? 'text' : 'password'; lihat.textContent = b ? 'Sembunyikan' : 'Lihat'; lihat.setAttribute('aria-pressed', String(b)); } }, 'Lihat');
+  const simpan = h('button', { class: 'btn' }, 'Simpan kata sandi');
+  const sandi = h('form', { class: 'br-kartu ak-sandi', onsubmit: async (e) => {
+    e.preventDefault(); simpan.disabled = true;
+    try {
+      const { error } = await db.auth.updateUser({ password: kata.value });
+      if (error) pesan(pesanError(error)); else { pesan('Kata sandi diperbarui.', true); kata.value = ''; }
+    } finally { simpan.disabled = false; }
+  } }, h('h3', {}, 'Ganti kata sandi'), h('label', { class: 'redup', for: 'sandi-baru' }, 'Kata sandi baru, minimal 6 karakter'),
+    h('div', { class: 'ak-kolom' }, kata, lihat), h('p', { id: 'pesan', role: 'status' }), simpan);
+
+  ganti(h('h1', {}, 'Akun'), h('div', { class: 'ak-grid' }, h('div', {}, profil, akses), h('div', {}, riwayat, sandi)));
+
+  const { data, error } = await db.from('pesanan').select('kode,paket,harga,status,dibuat').order('dibuat', { ascending: false });
+  const STATUS = { menunggu: ['Menunggu pembayaran', 'tunggu'], aktif: ['Berhasil', 'ok'], ditolak: ['Ditolak', 'tolak'] };
+  daftar.replaceChildren(...(error ? [h('p', { class: 'redup' }, 'Riwayat tidak bisa dimuat. Coba muat ulang halaman.')]
+    : data && data.length ? data.map(o => { const [teks, kelas] = STATUS[o.status] || [o.status, '']; return h('div', { class: 'ak-pesanan' },
+      h('div', { class: 'br-isi' }, h('b', {}, 'Paket ' + String(o.paket).replace(/-/g, ' ')), h('small', {}, o.kode + ' · ' + tanggal(o.dibuat))),
+      h('div', { class: 'ak-kanan' }, h('b', {}, rupiah(o.harga)), h('span', { class: 'badge ' + kelas }, teks))); })
+    : [h('p', { class: 'redup' }, 'Belum ada pesanan.')]));
 }
 
 mulai();
