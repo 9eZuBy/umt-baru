@@ -695,3 +695,11 @@ dialog.selesai-pop p{margin:0 0 16px;overflow-wrap:anywhere}
 .ak-sandi #pesan{margin:8px 0}
 @media(max-width:1000px){.ak-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:640px){.ak-grid,.ak-grid>div{gap:12px}.ak-foto{width:54px;height:54px;font-size:1.15rem}.ak-sandi .btn{width:100%}}
+
+/* Jarak: materi/video rapat dengan kuisnya, renggang dengan pasangan berikutnya */
+.seri-daftar{gap:6px}
+.seri-daftar>.kartu-materi:not(:first-child){margin-top:14px}
+.seri-daftar>.kartu-kuis{margin-top:0}
+.playlist-isi{gap:4px}
+.playlist-isi>.video-item:not(:first-child){margin-top:12px}
+.playlist-isi>.kartu-kuis{margin-top:0}
