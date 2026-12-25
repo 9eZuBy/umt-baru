@@ -1,6 +1,5 @@
 // Dashboard anggota. Semua data dibatasi oleh aturan keamanan (RLS) di database.
-const MENU = [['beranda','🏠','Beranda'],['materi','📘','Materi'],['video','🎬','Video'],['latihan','✍️','Latihan'],['ebook','📚','E-book'],['akun','👤','Akun']];
-const IKON = { materi: '📘', video: '🎬', ebook: '📚' };
+const MENU = [['beranda','Beranda'],['materi','Materi'],['video','Video'],['latihan','Latihan'],['ebook','E-book'],['akun','Akun']];
 const S = { user: null, member: null, konten: [], progres: new Map(), aktif: false, scroll: {}, soal: [], jawab: new Map(), kesulitan: 0, topik: '', sid: null, sesiLain: false, pilih: new Map() };
 const TINGKAT = { 1: 'Mudah', 2: 'Sedang', 3: 'Sulit' };
 const isi = () => $('#isi');
@@ -10,11 +9,11 @@ async function mulai() {
   const { data: { user } } = await db.auth.getUser();
   if (!user) { location.replace('../login/?next=dashboard'); return; }
   S.user = user;
-  document.body.prepend(h('header', { class: 'atas' }, h('div', { class: 'wrap' },
+  document.body.prepend(h('header', { class: 'atas atas-dash' }, h('div', { class: 'wrap' },
     h('a', { class: 'logo', href: '../' }, h('img', { src: '../assets/logo-192.png', alt: 'Logo UMT Academy', width: '40', height: '40' }), h('span', {}, 'UMT', h('b', {}, 'academy'))),
     h('nav', { class: 'menu' }, h('a', { class: 'tautan', href: '../' }, 'Beranda situs'), h('button', { class: 'btn kecil garis', onclick: keluar }, 'Keluar')))));
   pasangIngatTab();
-  $('#samping').append(...MENU.map(([k, i, t]) => h('a', { href: '#' + k, 'data-k': k }, h('span', { class: 'ik' }, i), t)));
+  $('#samping').append(...MENU.map(([k, t]) => h('a', { href: '#' + k, 'data-k': k }, ikonGaris(k), h('span', {}, t))));
   const { data: { session } } = await db.auth.getSession();
   S.sid = session ? idSesi(session) : null;
   const { data: m } = await db.from('members').select('*').maybeSingle();
@@ -51,7 +50,7 @@ async function cekSesi() {
 }
 
 function halSesiLain() {
-  ganti(h('div', { class: 'kotak kunci' }, h('div', { class: 'ik' }, '📱'),
+  ganti(h('div', { class: 'kotak kunci' }, h('div', { class: 'ik' }, ikonGaris('hp')),
     h('h2', {}, 'Akunmu sedang dipakai di perangkat lain'),
     h('p', { class: 'redup', style: 'margin:8px auto 18px;max-width:460px' }, 'Satu akun hanya untuk satu pengguna dan satu perangkat pada satu waktu. Ada yang baru masuk dengan akun ini di perangkat lain, jadi sesi di sini dihentikan. Kalau itu kamu, masuk lagi di sini. Kalau bukan kamu, segera ganti kata sandi.'),
     h('div', { style: 'display:flex;gap:10px;justify-content:center;flex-wrap:wrap' },
@@ -113,7 +112,7 @@ function arah() {
 
 function halKunci() {
   const exp = S.member.aktif_sampai;
-  ganti(h('div', { class: 'kotak kunci' }, h('div', { class: 'ik' }, '🔒'),
+  ganti(h('div', { class: 'kotak kunci' }, h('div', { class: 'ik' }, ikonGaris('kunci')),
     h('h2', {}, exp ? 'Masa aksesmu sudah berakhir' : 'Akses belum aktif'),
     h('p', { class: 'redup', style: 'margin:8px 0 18px' }, exp ? 'Berakhir pada ' + tanggal(exp) + '. Progres belajarmu tetap tersimpan.' : 'Pilih paket untuk membuka materi, video, dan latihan soal.'),
     h('a', { class: 'btn emas', href: '../join/' }, exp ? 'Perpanjang akses' : 'Beli akses')));
@@ -121,6 +120,12 @@ function halKunci() {
 
 // Ikon garis (SVG statis, bukan data pengguna) supaya bentuknya sama di semua perangkat.
 const GARIS = {
+  beranda: 'M4 11l8-7 8 7v8.500a1 1 0 0 1-1 1h-4.500V14h-5v6.500H5a1 1 0 0 1-1-1z',
+  akun: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20.500c.6-3.700 3.600-6 7.500-6s6.900 2.300 7.500 6',
+  kunci: 'M6 10.500h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1zM8 10.500V8a4 4 0 0 1 8 0v2.500M12 14.500v2.500',
+  hp: 'M8 2.500h8a1.500 1.500 0 0 1 1.500 1.500v16a1.500 1.500 0 0 1-1.500 1.500H8A1.500 1.500 0 0 1 6.500 20V4A1.500 1.500 0 0 1 8 2.500zM11 18.500h2',
+  putar: 'M8 5.500v13l10.500-6.500z',
+  daftar: 'M5 7h14M5 12h14M5 17h14',
   materi: 'M12 6.5C10 5 7 4.5 3.5 4.5v13c3.5 0 6.500.5 8.500 2 2-1.500 5-2 8.500-2v-13C17 4.500 14 5 12 6.500zM12 6.500v13',
   video: 'M4 5.500h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1zM10 9.200v5.600l4.800-2.800z',
   latihan: 'M4 20h4L19 9a2.100 2.100 0 0 0-3-3L5 17zM14 8l3 3M13 20h7',
@@ -131,7 +136,7 @@ const GARIS = {
 };
 function ikonGaris(n) {
   const N = 'http://www.w3.org/2000/svg', s = document.createElementNS(N, 'svg'), p = document.createElementNS(N, 'path');
-  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'ig'); s.setAttribute('aria-hidden', 'true');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'ig ig-' + n); s.setAttribute('aria-hidden', 'true');
   p.setAttribute('d', GARIS[n]); s.append(p); return s;
 }
 
@@ -260,7 +265,7 @@ function barisVideo(k, no) {
   const p = S.progres.get(k.id);
   const v = k.tipe === 'youtube' ? idYoutube(k.sumber) : null;
   return h('button', { class: 'item video-item', onclick: () => bukaKonten(k) },
-    h('span', { class: 'thumb' }, v ? h('img', { src: 'https://i.ytimg.com/vi/' + v + '/mqdefault.jpg', alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : '🎬', h('span', { class: 'putar' }, '▶')),
+    h('span', { class: 'thumb' }, v ? h('img', { src: 'https://i.ytimg.com/vi/' + v + '/mqdefault.jpg', alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : ikonGaris('video'), h('span', { class: 'putar' }, ikonGaris('putar'))),
     h('span', { class: 'isi' }, h('b', {}, (no ? no + '. ' : '') + k.judul), k.deskripsi ? isiMat(h('small', { class: 'mat' }), k.deskripsi) : null,
       p && p.selesai ? h('span', { class: 'lencana-baris' }, h('span', { class: 'badge ok' }, 'Selesai')) : p ? h('span', { class: 'lencana-baris' }, h('span', { class: 'badge buka' }, 'Dibuka')) : null));
 }
@@ -268,7 +273,7 @@ function barisVideo(k, no) {
 function barisItem(k, no) {
   const p = S.progres.get(k.id);
   return h('button', { class: 'item', onclick: () => bukaKonten(k) },
-    h('span', { class: 'ik' }, IKON[k.jenis] || '📄'),
+    h('span', { class: 'ik' }, ikonGaris(k.jenis)),
     h('span', { class: 'isi' }, h('b', {}, (no ? no + '. ' : '') + k.judul), k.deskripsi ? isiMat(h('small', { class: 'mat' }), k.deskripsi) : null),
     p && p.selesai ? h('span', { class: 'badge ok' }, 'Selesai') : p ? h('span', { class: 'badge buka' }, 'Dibuka') : null);
 }
@@ -296,8 +301,8 @@ function kartuPlaylist(nama, arr, sel, terbuka) {
   const kepala = h('button', { class: 'item playlist-kepala', 'aria-expanded': String(buka) },
     h('span', { class: 'tumpuk' + (arr.length > 2 ? ' t3' : arr.length > 1 ? ' t2' : '') },
       h('span', { class: 'lapis l2' }), h('span', { class: 'lapis l1' }),
-      h('span', { class: 'thumb' }, v ? h('img', { src: 'https://i.ytimg.com/vi/' + v + '/mqdefault.jpg', alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : '🎬',
-        h('span', { class: 'jml' }, '☰ ' + arr.length))),
+      h('span', { class: 'thumb' }, v ? h('img', { src: 'https://i.ytimg.com/vi/' + v + '/mqdefault.jpg', alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : ikonGaris('video'),
+        h('span', { class: 'jml' }, ikonGaris('daftar'), String(arr.length)))),
     h('span', { class: 'isi' }, h('b', {}, nama),
       h('small', {}, arr.length + ' video · ' + sel + '/' + arr.length + ' selesai'),
       h('span', { class: 'mini-bar' }, h('i', { style: 'width:' + Math.round(sel / arr.length * 100) + '%' })),
@@ -343,7 +348,7 @@ function elSampul(k) {
   let hue = 0; for (const c of k.judul) hue = (hue * 31 + c.charCodeAt(0)) % 360;
   const p = S.progres.get(k.id), selesai = p && p.selesai;
   const sampul = h('span', { class: 'sampul', style: '--h:' + (250 + hue % 60) },
-    h('span', { class: 'sampul-ikon' }, '📚'), h('span', { class: 'sampul-judul' }, k.judul),
+    h('span', { class: 'sampul-ikon' }, ikonGaris('ebook')), h('span', { class: 'sampul-judul' }, k.judul),
     selesai ? h('span', { class: 'buku-tanda' }, '✓') : null);
   const pasang = (d) => { const img = h('img', { class: 'sampul-img', src: d, alt: '', draggable: 'false' }); sampul.classList.add('ada-gambar'); sampul.prepend(img); };
   if (k.tipe === 'r2') { const d = sampulGet(k); if (d) pasang(d); else buatSampul(k).then(pasang).catch(() => {}); }
@@ -368,7 +373,7 @@ function kartuSeri(nama, arr, sel) {
   return h('button', { class: 'item playlist-kepala seri-kepala', onclick: () => { S.scroll.materi = scrollY; location.hash = hashSeri(nama).slice(1); } },
     h('span', { class: 'tumpuk' + (arr.length > 2 ? ' t3' : arr.length > 1 ? ' t2' : '') },
       h('span', { class: 'lapis l2' }), h('span', { class: 'lapis l1' }),
-      h('span', { class: 'thumb thumb-materi' }, h('span', {}, '📘'), h('span', { class: 'jml' }, '☰ ' + arr.length))),
+      h('span', { class: 'thumb thumb-materi' }, ikonGaris('materi'), h('span', { class: 'jml' }, ikonGaris('daftar'), String(arr.length)))),
     h('span', { class: 'isi' }, h('b', {}, nama),
       h('small', {}, arr.length + ' materi · ' + sel + '/' + arr.length + ' selesai'),
       h('span', { class: 'mini-bar' }, h('i', { style: 'width:' + Math.round(sel / arr.length * 100) + '%' })),
@@ -387,8 +392,8 @@ function halSeri(nama) {
     h('a', { class: 'hero-kembali', href: '#materi' }, '← Semua materi'),
     h('span', { class: 'hero-tag' }, 'Materi'),
     h('h1', {}, nama),
-    h('div', { class: 'hero-chip' }, h('span', {}, '📘 ' + arr.length + ' materi'), h('span', {}, '✓ ' + sel + ' selesai')),
-    h('button', { class: 'btn emas hero-btn', onclick: () => { location.hash = 'lihat/' + (sel === arr.length ? arr[0] : lanjut).id; } }, '▶ ' + mulaiTeks));
+    h('div', { class: 'hero-chip' }, h('span', {}, arr.length + ' materi'), h('span', {}, '✓ ' + sel + ' selesai')),
+    h('button', { class: 'btn emas hero-btn', onclick: () => { location.hash = 'lihat/' + (sel === arr.length ? arr[0] : lanjut).id; } }, mulaiTeks));
   const prog = h('div', { class: 'seri-prog' }, h('div', { class: 'pl-info' }, h('span', {}, sel + ' dari ' + arr.length + ' materi selesai'), h('b', {}, persen + '%')),
     h('div', { class: 'bar' }, h('i', { style: 'width:' + persen + '%' })));
   const kartu = arr.flatMap((k, n) => {
@@ -419,9 +424,9 @@ function halBuku(id) {
       h('div', { class: 'bd-isi' },
         h('span', { class: 'badge' }, k.kategori || 'Umum'),
         h('h1', {}, k.judul),
-        h('div', { class: 'bd-meta' }, h('span', {}, '📚 E-book PDF'), h('span', {}, selesai ? '✓ Selesai' : persen ? 'Dibaca ' + persen + '%' : 'Belum dibaca')),
+        h('div', { class: 'bd-meta' }, h('span', {}, 'E-book PDF'), h('span', {}, selesai ? '✓ Selesai' : persen ? 'Dibaca ' + persen + '%' : 'Belum dibaca')),
         h('div', { class: 'mini-bar bd-bar' }, h('i', { style: 'width:' + persen + '%' })),
-        h('div', { class: 'bd-tombol' }, h('button', { class: 'btn emas besar', onclick: () => { location.hash = 'lihat/' + k.id; } }, '📖 ' + teksMulai), tSelesai),
+        h('div', { class: 'bd-tombol' }, h('button', { class: 'btn emas besar', onclick: () => { location.hash = 'lihat/' + k.id; } }, teksMulai), tSelesai),
         k.deskripsi ? h('div', { class: 'bd-desk' }, h('h3', {}, 'Tentang e-book ini'), deskripsiLipat(k.deskripsi)) : null)));
 }
 
@@ -564,7 +569,7 @@ async function halLihat(id) {
         daftar.replaceChildren(...urut.map((x, n) => ({ x, n })).filter(({ x }) => x.judul.toLowerCase().includes(q)).map(({ x, n }) => {
           const done = (S.progres.get(x.id) || {}).selesai;
           return h('a', { class: 'pl-item' + (x.id === id ? ' aktif' : ''), href: '#lihat/' + x.id },
-            h('span', { class: 'pl-no' }, x.id === id ? '▶' : String(n + 1)), h('span', { class: 'pl-judul' }, x.judul),
+            h('span', { class: 'pl-no' }, x.id === id ? ikonGaris('putar') : String(n + 1)), h('span', { class: 'pl-judul' }, x.judul),
             h('span', { class: 'pl-cek' + (done ? ' ok' : ''), 'aria-label': done ? 'Selesai' : 'Belum selesai' }, done ? '✓' : ''));
         }));
         if (!daftar.children.length) daftar.append(h('p', { class: 'redup', style: 'padding:8px' }, 'Tidak ada yang cocok.'));
@@ -800,7 +805,8 @@ function daftarLatihan() {
   const NAMA = { 1: 'Mudah', 2: 'Sedang', 3: 'Sulit' };
   const topikAda = [...new Set(S.soal.map(s => s.topik))].sort((x, y) => String(x).localeCompare(String(y), 'id'));
   const totalBenar = S.soal.filter(s => statusSoal(s.id) === 'benar').length;
-  const ikon = (t) => { const x = String(t).toLowerCase(); return x.includes('trigon') ? '📐' : x.includes('aljabar') ? '🧮' : x.includes('kalkulus') ? '∫' : x.includes('logika') ? '🧠' : x.includes('geometri') ? '🔷' : x.includes('statistik') ? '📊' : x.includes('peluang') ? '🎲' : '✍️'; };
+  // Lambang khas tiap topik
+  const ikon = (t) => { const x = String(t).toLowerCase(); return [['trigon', 'sin'], ['aljabar', 'x²'], ['kalkulus', '∫'], ['logika', 'p⇒q'], ['geometri', '△'], ['statistik', 'x̄'], ['peluang', 'P(A)'], ['matriks', '[ ]'], ['bilangan', '123']].find(r => x.includes(r[0])); };
   const kartu = (topik) => {
     const semua = S.soal.filter(s => s.topik === topik);
     const wadah = h('div', { class: 'kartu lat-topik' });
@@ -820,10 +826,10 @@ function daftarLatihan() {
         ? [sisa.length ? h('button', { class: 'btn kecil', onclick: () => jalankan(acak(sisa), judul) }, 'Lanjutkan (' + sisa.length + ' lagi)') : h('button', { class: 'btn kecil', onclick: ulangi }, 'Ulangi'),
            h('button', { class: 'btn kecil garis', onclick: () => halReview(set, judul) }, 'Review'),
            sisa.length ? h('button', { class: 'btn-teks', onclick: ulangi }, 'Ulangi dari awal') : null]
-        : [h('button', { class: 'btn kecil', onclick: () => jalankan(acak(set), judul) }, 'Mulai')];
+        : [h('button', { class: 'btn kecil', onclick: () => jalankan(acak(set), judul) }, 'Mulai latihan')];
       wadah.replaceChildren(...[
         h('div', { class: 'lat-kepala' },
-          h('div', { class: 'lat-ikon', 'aria-hidden': 'true' }, ikon(topik)),
+          h('div', { class: 'lat-ikon', 'aria-hidden': 'true' }, (ikon(topik) || [])[1] || ikonGaris('latihan')),
           h('div', { class: 'lat-judul' }, h('h3', {}, topik),
             h('div', { class: 'meta' }, (set.length && benar === set.length ? '✓ Selesai · ' : '') + set.length + ' soal' + (salah ? ' · ' + salah + ' salah' : '') + (sudahAda && baru ? ' · ' + baru + ' belum' : ''))),
           h('div', { class: 'cincin', style: '--p:' + persen, title: benar + ' dari ' + set.length + ' benar' }, h('span', {}, persen + '%'))),
@@ -853,8 +859,8 @@ async function jumlahKuis(id) {
   return n;
 }
 function tombolKuis(id) {
-  const t = h('button', { type: 'button', class: 'btn kecil garis', hidden: true, onclick: () => { location.hash = 'kuis/' + id; } }, '📝 Kuis');
-  jumlahKuis(id).then(n => { if (n) { t.textContent = '📝 Kuis (' + n + ')'; t.hidden = false; } });
+  const t = h('button', { type: 'button', class: 'btn kecil garis', hidden: true, onclick: () => { location.hash = 'kuis/' + id; } }, 'Kuis');
+  jumlahKuis(id).then(n => { if (n) { t.replaceChildren(ikonGaris('kuis'), 'Kuis (' + n + ')'); t.hidden = false; } });
   return t;
 }
 S.kuisP = null;
@@ -877,7 +883,7 @@ function kartuKuis(k) {
     const rows = b.data || [], benar = rows.filter(r => r.benar).length, n = ids.length, sisa = n - rows.length;
     const label = rows.length === 0 ? 'Mulai kuis' : sisa > 0 ? 'Lanjutkan (' + sisa + ' lagi)' : 'Lihat review';
     kar.replaceChildren(...[
-      h('span', { class: 'kk-ik' }, '📝'),
+      h('span', { class: 'kk-ik' }, ikonGaris('kuis')),
       h('span', { class: 'kk-tx' }, h('b', {}, 'Kuis · ' + n + ' soal'), h('small', {}, rows.length ? (sisa > 0 ? rows.length + '/' + n + ' dijawab · ' + benar + ' benar' : '✓ Selesai · ' + benar + ' dari ' + n + ' benar') : 'dari isi ' + (k.jenis === 'video' ? 'video' : 'materi') + ' ini')),
       h('button', { class: 'btn kecil kk-btn', onclick: () => { location.hash = 'kuis/' + k.id; } }, label)
     ]);
@@ -888,7 +894,7 @@ function kartuKuis(k) {
 async function popupKonten(id, p) {
   const n = await jumlahKuis(id);
   if (n) {
-    p.ekstra = { label: '📝 Kerjakan kuis (' + n + ' soal)', fn: () => { location.hash = 'kuis/' + id; } };
+    p.ekstra = { label: 'Kerjakan kuis (' + n + ' soal)', fn: () => { location.hash = 'kuis/' + id; } };
     p.lanjut = null;
     p.teks = 'Kerjakan kuis untuk menguji pemahamanmu. Setelah kuis selesai, kamu bisa langsung lanjut ke yang berikutnya. Atau kembali ke daftar dulu.';
   }
