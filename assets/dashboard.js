@@ -229,6 +229,13 @@ function muatKatex() {
   });
   return katexMuat;
 }
+// Di dalam srcdoc, tautan "#bagian" dianggap alamat dashboard dan malah membuka halaman login. Jadi digulir langsung di tempat.
+function siapkanMateri(html) {
+  const skrip = '<script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest(\'a[href^="#"]\');if(!a)return;e.preventDefault();' +
+    'var t=document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1)));' +
+    'if(t)t.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});});<\/script>';
+  return html.includes('</body>') ? html.replace('</body>', () => skrip + '</body>') : html + skrip;
+}
 // Gambar soal (SVG dari database) dipasang sebagai <img> supaya isinya tidak bisa menjalankan skrip.
 function gambarSoal(svg) {
   if (!svg) return null;
@@ -473,7 +480,7 @@ async function halBaca(k) {
     } else {
       const { data, error } = await db.storage.from('materi-pro').download(k.sumber);
       if (error) throw error;
-      area.replaceChildren(h('iframe', { class: 'materi', sandbox: 'allow-scripts', title: k.judul, srcdoc: await data.text(), allowfullscreen: true }));
+      area.replaceChildren(h('iframe', { class: 'materi', sandbox: 'allow-scripts', title: k.judul, srcdoc: siapkanMateri(await data.text()), allowfullscreen: true }));
     }
   } catch (e) { area.replaceChildren(h('p', { class: 'err' }, 'Konten tidak bisa dimuat: ' + (e.message || 'coba lagi nanti.'))); }
 }
@@ -624,7 +631,7 @@ async function halLihat(id) {
     } else {
       const { data, error } = await db.storage.from('materi-pro').download(k.sumber);
       if (error) throw error;
-      area.replaceChildren(h('iframe', { class: 'materi', sandbox: 'allow-scripts', title: k.judul, srcdoc: await data.text(), allowfullscreen: true }));
+      area.replaceChildren(h('iframe', { class: 'materi', sandbox: 'allow-scripts', title: k.judul, srcdoc: siapkanMateri(await data.text()), allowfullscreen: true }));
     }
   } catch (e) { area.replaceChildren(h('p', { class: 'err' }, 'Konten tidak bisa dimuat: ' + (e.message || 'coba lagi nanti.'))); }
 }
