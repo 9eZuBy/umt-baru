@@ -475,7 +475,7 @@ async function popupAkhirMateri(k, { sudah, segar, daftar }) {
     tutup(); fn();
   } }, t[0].toUpperCase() + t.slice(1)); });
   dlg.append(h('div', { class: 'pop-cek pop-buku' }, ikonGaris('materi')), h('h3', { id: 'akhir-judul' }, 'Kamu sudah sampai di akhir'),
-    h('p', { class: 'redup' }, (lama ? 'Mau ke mana setelah ' : 'Sudah selesai membaca ') + '"' + k.judul + '"?'), galat,
+    h('p', { class: 'redup' }, (lama ? 'Mau ke mana setelah ' : 'Sudah selesai membaca ') + '"' + k.judul.replace(/\?$/, '') + '"?'), galat,
     h('div', { class: 'pop-aksi' }, ...aksi, h('button', { type: 'button', class: 'pop-nanti', onclick: tutup }, lama ? 'Tetap di sini' : 'Belum, masih mau membaca')));
   dlg.addEventListener('cancel', (e) => { e.preventDefault(); tutup(); });
   dlg.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); tutup(); } });   // Esc menutup pop-up saja, bukan materinya
