@@ -503,7 +503,7 @@ async function halBaca(k) {
   };
   const tKuis = tombolKuis(k.jenis === 'materi' ? id : null);
   const bingkai = h('div', { class: 'bingkai penuh' },
-    h('div', { class: 'penuh-bar' }, judulBar(k.judul), tKuis, tombol, h('button', { class: 'btn kecil emas', onclick: tutup }, '✕ Perkecil layar')), area);
+    h('div', { class: 'penuh-bar' }, judulBar(k.judul), tKuis, tombol, h('button', { class: 'btn kecil emas pb-tutup', title: 'Perkecil layar', 'aria-label': 'Perkecil layar', onclick: tutup }, '✕', h('span', { class: 'pb-teks' }, ' Perkecil layar'))), area);
   const esc = (e) => { if (e.key === 'Escape') tutup(); };
   document.addEventListener('keydown', esc);
   window.addEventListener('hashchange', () => document.removeEventListener('keydown', esc), { once: true });
@@ -616,7 +616,7 @@ async function halLihat(id) {
   };
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && bingkai.classList.contains('penuh')) tutup(); });
   const bilahPenuh = h('div', { class: 'penuh-bar' }, judulBar(k.judul),
-    h('button', { class: 'btn kecil emas', onclick: tutup }, '✕ Perkecil layar'));
+    h('button', { class: 'btn kecil emas pb-tutup', title: 'Perkecil layar', 'aria-label': 'Perkecil layar', onclick: tutup }, '✕', h('span', { class: 'pb-teks' }, ' Perkecil layar')));
   bingkai.append(bilahPenuh, area);
   const penuh = h('button', { class: 'btn kecil garis', onclick: buka }, '⛶ Layar penuh');
   if (perKat) {

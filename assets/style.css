@@ -731,3 +731,13 @@ dialog.selesai-pop{background:linear-gradient(160deg,rgba(124,58,237,.18),transp
 .kuis-no button.kini::before{background:var(--emas)}
 .kuis-no button:hover,.kuis-no button:focus-visible{color:var(--teks)}
 .kuis-no button:hover::before{box-shadow:0 0 0 2px rgba(201,162,255,.45)}
+
+/* Bilah atas materi di HP: judul dan tombol tutup di baris pertama, tombol lain di baris kedua */
+@media(max-width:640px){
+.bingkai.penuh .penuh-bar{flex-wrap:wrap;gap:8px;padding:8px 12px 10px}
+.bingkai.penuh .penuh-bar>.jb{flex:1 1 calc(100% - 48px);max-width:calc(100% - 48px);margin:0}
+.penuh-bar .jb-btn{width:100%;padding:6px 4px;border:0;background:none;font-size:1rem}
+.bingkai.penuh .penuh-bar>.pb-tutup{order:1;width:40px;height:40px;padding:0;border-radius:12px;font-size:1rem;display:grid;place-items:center}
+.pb-teks{display:none}
+.bingkai.penuh .penuh-bar>.btn:not(.pb-tutup){order:2;flex:1 1 0;min-height:38px;justify-content:center;text-align:center;font-size:.84rem}
+}
