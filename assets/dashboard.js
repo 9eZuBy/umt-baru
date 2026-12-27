@@ -1002,12 +1002,13 @@ function jalankan(set, judul, opsi = {}) {
     ganti(h('h1', {}, 'Selesai 🎉'), h('div', { class: 'kotak kunci' }, h('div', { class: 'ik' }, persen === 100 ? '🏆' : persen >= 60 ? '👍' : '💪'),
       h('h2', {}, benar + ' dari ' + total.length + ' benar (' + persen + '%)'),
       h('p', { class: 'redup' }, judul),
+      opsi.sekali ? h('div', { class: 'kuis-no', role: 'group', 'aria-label': 'Hasil tiap soal' }, total.map((x, n) => h('button', { type: 'button', class: S.jawab.get(x.id) ? 'benar' : 'salah', title: 'Buka review', 'aria-label': 'Soal ' + (n + 1) + (S.jawab.get(x.id) ? ', benar' : ', salah'), onclick: () => halReview(total, judul, false, opsi) }, String(n + 1)))) : null,
       h('div', { style: 'margin-top:16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap' },
         opsi.setelah ? h('button', { class: 'btn emas', onclick: opsi.setelah.fn }, opsi.setelah.label + ' →') : null,
         salah.length && !opsi.sekali ? h('button', { class: opsi.setelah ? 'btn garis' : 'btn', onclick: () => jalankan(acak(salah), judul + ' (ulang)', opsi) }, 'Ulangi yang salah (' + salah.length + ')') : null,
         h('button', { class: (salah.length && !opsi.sekali) || opsi.setelah ? 'btn garis' : 'btn', onclick: () => halReview(opsi.semua || set, judul, false, opsi) }, 'Review jawaban'),
         h('button', { class: 'btn garis', onclick: kemFn }, kemBawah),
-        opsi.daftar ? h('button', { class: 'btn garis', onclick: opsi.daftar.fn }, opsi.daftar.label) : null)),
+        opsi.daftar && !/daftar/.test(opsi.setelah.label) ? h('button', { class: 'btn garis', onclick: opsi.daftar.fn }, opsi.daftar.label) : null)),
       salah.length && !opsi.sekali ? h('div', { style: 'margin-top:18px' }, h('h3', { style: 'margin-bottom:8px' }, 'Perlu diulang'), h('div', { class: 'daftar' }, salah.map(s => h('div', { class: 'item', style: 'cursor:default' }, isiMat(h('span', { class: 'isi mat' }), s.pertanyaan))))) : null);
   };
   const tampil = () => {
@@ -1019,8 +1020,8 @@ function jalankan(set, judul, opsi = {}) {
     const bar = h('i'), nomor = h('div', { class: 'kuis-no', role: 'group', 'aria-label': 'Nomor soal' });
     const gambarProgres = () => {
       if (!sekali) { bar.style.width = (i / set.length * 100) + '%'; return; }
-      nomor.replaceChildren(...set.map((x, n) => h('button', { type: 'button', class: (sudah(x) ? (S.jawab.get(x.id) ? 'benar' : 'salah') : '') + (n === i ? ' kini' : ''),
-        'aria-label': 'Soal ' + (n + 1) + (sudah(x) ? (S.jawab.get(x.id) ? ', benar' : ', salah') : ', belum dijawab'), 'aria-current': n === i ? 'step' : 'false', onclick: () => { if (n !== i) { i = n; tampil(); } } }, String(n + 1))));
+      nomor.replaceChildren(...set.map((x, n) => h('button', { type: 'button', class: (sudah(x) ? 'sudah' : '') + (n === i ? ' kini' : ''), title: sudah(x) ? 'Lihat jawabanmu' : 'Buka soal ' + (n + 1),
+        'aria-label': 'Soal ' + (n + 1) + (sudah(x) ? ', sudah dijawab' : ', belum dijawab'), 'aria-current': n === i ? 'step' : 'false', onclick: () => { if (n !== i) { i = n; tampil(); } } }, String(n + 1))));
       const n = belumPertama(); lanjut.textContent = n === set.length ? 'Lihat hasil' : 'Lanjut ke soal ' + (n + 1) + ' →';
     };
     const tampilJawaban = (idx, data) => {
