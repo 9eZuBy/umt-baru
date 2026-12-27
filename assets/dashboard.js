@@ -231,9 +231,13 @@ function muatKatex() {
 }
 // Di dalam srcdoc, tautan "#bagian" dianggap alamat dashboard dan malah membuka halaman login. Jadi digulir langsung di tempat.
 function siapkanMateri(html) {
-  const skrip = '<script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest(\'a[href^="#"]\');if(!a)return;e.preventDefault();' +
+  const skrip = '<script>(function(){var lompat=false,kirim=false,tunggu=0;' +
+    'function diBawah(){var d=document.documentElement;return innerHeight+scrollY>=d.scrollHeight-30}' +
+    'function cek(){if(kirim||lompat||!diBawah())return;clearTimeout(tunggu);tunggu=setTimeout(function(){if(!kirim&&!lompat&&diBawah()){kirim=true;parent.postMessage({umt:"akhir-materi"},"*")}},700)}' +
+    '["wheel","touchmove","keydown","mousedown"].forEach(function(n){addEventListener(n,function(){lompat=false;cek()},{passive:true})});addEventListener("scroll",cek,{passive:true});' +
+    'document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest(\'a[href^="#"]\');if(!a)return;e.preventDefault();lompat=true;' +
     'var t=document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1)));' +
-    'if(t)t.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});});<\/script>';
+    'if(t)t.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});});})();<\/script>';
   return html.includes('</body>') ? html.replace('</body>', () => skrip + '</body>') : html + skrip;
 }
 // Gambar soal (SVG dari database) dipasang sebagai <img> supaya isinya tidak bisa menjalankan skrip.
@@ -444,6 +448,42 @@ function halBuku(id) {
 }
 
 // Pembaca layar penuh untuk materi & e-book. "Perkecil layar" kembali ke halaman induk (seri / detail buku).
+// Muncul saat siswa menggulir sampai akhir materi. Progres baru disimpan kalau siswa menjawab sudah selesai.
+async function popupAkhirMateri(k, { sudah, segar, daftar }) {
+  const di = location.hash, semua = urutanTampil('materi'), berikut = semua[semua.indexOf(k) + 1];
+  let soal = 0, dijawab = 0;
+  try {
+    const ids = (await muatKuis()).get(k.id) || []; soal = ids.length;
+    if (soal) dijawab = (await db.from('jawaban').select('soal_id', { count: 'exact', head: true }).in('soal_id', ids)).count || 0;
+  } catch (e) { /* tanpa info kuis, pilihan lain tetap tampil */ }
+  if (location.hash !== di || document.querySelector('dialog[open]')) return;
+  const lama = sudah(), awal = lama ? '' : 'Sudah, ';
+  const dlg = h('dialog', { class: 'konfirmasi selesai-pop', tabindex: '-1', 'aria-labelledby': 'akhir-judul' });
+  const tutup = () => { dlg.close(); dlg.remove(); };
+  const galat = h('p', { class: 'err', role: 'status', hidden: true }, 'Progres belum tersimpan. Periksa internetmu, lalu coba lagi.');
+  const pilihan = [];
+  if (soal && dijawab < soal) pilihan.push([dijawab ? 'lanjutkan kuis (' + (soal - dijawab) + ' soal lagi)' : 'kerjakan kuis (' + soal + ' soal)', () => { location.hash = 'kuis/' + k.id; }]);
+  if (berikut) pilihan.push(['lanjut ke materi berikutnya', () => { location.hash = 'lihat/' + berikut.id; }]);
+  pilihan.push(['kembali ke daftar materi', daftar]);
+  const aksi = pilihan.map(([teks, fn], i) => { const t = awal + teks; return h('button', { type: 'button', class: 'btn ' + (i ? 'garis' : 'emas'), onclick: async () => {
+    if (!sudah()) {
+      const tb = [...dlg.querySelectorAll('button')]; tb.forEach(b => { b.disabled = true; }); galat.hidden = true;
+      const ok = await simpanProgres(k.id, true).catch(() => false);
+      if (!ok) { tb.forEach(b => { b.disabled = false; }); galat.hidden = false; return; }
+      segar();
+    }
+    tutup(); fn();
+  } }, t[0].toUpperCase() + t.slice(1)); });
+  dlg.append(h('div', { class: 'pop-cek pop-buku' }, ikonGaris('materi')), h('h3', { id: 'akhir-judul' }, 'Kamu sudah sampai di akhir'),
+    h('p', { class: 'redup' }, (lama ? 'Mau ke mana setelah ' : 'Sudah selesai membaca ') + '"' + k.judul + '"?'), galat,
+    h('div', { class: 'pop-aksi' }, ...aksi, h('button', { type: 'button', class: 'pop-nanti', onclick: tutup }, lama ? 'Tetap di sini' : 'Belum, masih mau membaca')));
+  dlg.addEventListener('cancel', (e) => { e.preventDefault(); tutup(); });
+  dlg.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); tutup(); } });   // Esc menutup pop-up saja, bukan materinya
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) tutup(); });
+  window.addEventListener('hashchange', () => { if (dlg.isConnected) tutup(); }, { once: true });
+  document.body.append(dlg); dlg.showModal(); dlg.focus();
+}
+
 async function halBaca(k) {
   const id = k.id;
   const induk = k.jenis === 'ebook' ? '#buku/' + id : hashSeri(k.kategori || 'Umum');
@@ -480,7 +520,15 @@ async function halBaca(k) {
     } else {
       const { data, error } = await db.storage.from('materi-pro').download(k.sumber);
       if (error) throw error;
-      area.replaceChildren(h('iframe', { class: 'materi', sandbox: 'allow-scripts', title: k.judul, srcdoc: siapkanMateri(await data.text()), allowfullscreen: true }));
+      const frame = h('iframe', { class: 'materi', sandbox: 'allow-scripts', title: k.judul, srcdoc: siapkanMateri(await data.text()), allowfullscreen: true });
+      const dengar = (e) => {
+        if (e.source !== frame.contentWindow || !e.data || e.data.umt !== 'akhir-materi') return;
+        window.removeEventListener('message', dengar);      // cukup sekali setiap materi dibuka
+        popupAkhirMateri(k, { sudah, segar, daftar: tutup });
+      };
+      window.addEventListener('message', dengar);
+      window.addEventListener('hashchange', () => window.removeEventListener('message', dengar), { once: true });
+      area.replaceChildren(frame);
     }
   } catch (e) { area.replaceChildren(h('p', { class: 'err' }, 'Konten tidak bisa dimuat: ' + (e.message || 'coba lagi nanti.'))); }
 }

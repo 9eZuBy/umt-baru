@@ -707,3 +707,13 @@ dialog.selesai-pop p{margin:0 0 16px;overflow-wrap:anywhere}
 /* Gambar di soal dan pembahasan */
 .gambar-soal{display:block;width:100%;max-width:400px;height:auto;margin:0 auto 18px}
 .bahas .gambar-soal{max-width:340px;margin:12px auto 0}
+
+/* Pop-up di akhir materi */
+dialog.selesai-pop:focus{outline:none}
+.pop-buku{background:rgba(154,61,240,.22);color:var(--lilac);box-shadow:none}
+.pop-buku .ig{width:26px;height:26px}
+.pop-nanti{font:500 .88rem Poppins,sans-serif;color:var(--redup);background:none;border:0;padding:10px;cursor:pointer;border-radius:10px}
+.pop-nanti:hover{color:var(--teks)}
+.pop-nanti:focus-visible{outline:2px solid var(--emas)}
+dialog.selesai-pop{background:linear-gradient(160deg,rgba(124,58,237,.18),transparent 55%),var(--s1)}
+@media(max-width:640px){dialog.selesai-pop .pop-aksi .btn{padding:12px 10px;font-size:.84rem}}
