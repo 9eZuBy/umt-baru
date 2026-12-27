@@ -718,10 +718,13 @@ dialog.selesai-pop:focus{outline:none}
 dialog.selesai-pop{background:linear-gradient(160deg,rgba(124,58,237,.18),transparent 55%),var(--s1)}
 @media(max-width:640px){dialog.selesai-pop .pop-aksi .btn{padding:12px 10px;font-size:.84rem}}
 
-/* Nomor soal kuis: hijau benar, merah salah, garis emas soal yang sedang dibuka */
-.kuis-no{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
-.kuis-no[hidden]{display:none}
-.kuis-no button{min-width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:var(--teks);font:inherit;font-weight:600;cursor:pointer}
-.kuis-no button.benar{border-color:rgba(74,222,128,.7);background:rgba(74,222,128,.16)}
-.kuis-no button.salah{border-color:rgba(248,113,113,.7);background:rgba(248,113,113,.16)}
-.kuis-no button.kini{box-shadow:0 0 0 2px var(--emas)}
+/* Progres kuis: satu garis tipis per soal, hijau benar, merah salah, emas soal yang sedang dibuka */
+.jejak-kiri{display:flex;flex-wrap:wrap;gap:8px}
+.kuis-no{display:flex;gap:5px;margin:8px 0 12px}
+.kuis-no button{flex:1;min-width:0;padding:8px 0 4px;border:0;background:none;color:var(--redup);font:inherit;font-size:.72rem;line-height:1;text-align:center;cursor:pointer}
+.kuis-no button::before{content:'';display:block;height:4px;margin-bottom:6px;border-radius:99px;background:rgba(255,255,255,.12);transition:background .3s}
+.kuis-no button.benar::before{background:var(--ok)}
+.kuis-no button.salah::before{background:var(--salah)}
+.kuis-no button.kini{color:var(--emas);font-weight:600}
+.kuis-no button.kini:not(.benar):not(.salah)::before{background:var(--emas)}
+.kuis-no button:hover{color:var(--teks)}

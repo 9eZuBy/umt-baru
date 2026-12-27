@@ -979,15 +979,20 @@ async function halKuis(id) {
   const setelah = nx
     ? { label: (nx.kategori || 'Umum') !== (k.kategori || 'Umum') ? 'Ke kategori ' + (nx.kategori || 'Umum') : (k.jenis === 'video' ? 'Video' : 'Materi') + ' berikutnya', fn: () => { location.hash = 'lihat/' + nx.id; } }
     : { label: 'Kembali ke daftar ' + nama, fn: () => { location.hash = k.jenis; } };
-  const opsiKuis = { kembali, setelah, sekali: true, semua: set };
+  const daftar = { label: 'Daftar ' + nama, fn: () => { location.hash = k.jenis === 'materi' ? hashSeri(k.kategori || 'Umum').slice(1) : k.jenis; } };
+  const opsiKuis = { kembali, daftar, setelah, sekali: true, semua: set };
   if (set.every(x => S.jawab.has(x.id))) return halReview(set, 'Kuis · ' + k.judul, false, opsiKuis);   // kuis hanya sekali: yang sudah selesai hanya bisa di-review
   jalankan(set, 'Kuis · ' + k.judul, opsiKuis);
 }
 
+// Tombol kembali di atas kuis, latihan, dan review; kuis punya tambahan tombol ke daftar materi atau video.
+const tombolKembali = (opsi, fn, teks) => h('div', { class: 'jejak-kiri' }, h('button', { class: 'btn kecil garis', onclick: fn }, teks),
+  opsi.daftar ? h('button', { class: 'btn kecil garis', onclick: opsi.daftar.fn }, opsi.daftar.label) : null);
+
 function jalankan(set, judul, opsi = {}) {
   const kemFn = opsi.kembali ? opsi.kembali.fn : () => { hapusRun(); daftarLatihan(); }, kemAtas = opsi.kembali ? '← ' + opsi.kembali.label : '← Daftar latihan', kemBawah = opsi.kembali ? opsi.kembali.label : 'Kembali ke daftar';
   // Kuis (sekali): semua soal ikut ditampilkan, mulai dari soal pertama yang belum dijawab. Soal yang sudah dijawab hanya bisa dilihat.
-  const sekali = !!opsi.sekali, sudah = (s) => sekali && S.jawab.has(s.id), belumPertama = () => { const n = set.findIndex(s => !S.jawab.has(s.id)); return n < 0 ? set.length : n; };
+  const navAtas = () => tombolKembali(opsi, kemFn, kemAtas), sekali = !!opsi.sekali, sudah = (s) => sekali && S.jawab.has(s.id), belumPertama = () => { const n = set.findIndex(s => !S.jawab.has(s.id)); return n < 0 ? set.length : n; };
   const kunciSoal = new Map();
   let i = sekali ? belumPertama() : opsi.mulai || 0; const salah = (opsi.salahAwal || []).slice();
   const simpan = (n) => { if (!opsi.kembali) catatRun({ judul, ids: set.map(x => x.id), i: n, salah: salah.map(x => x.id) }); };
@@ -1001,7 +1006,8 @@ function jalankan(set, judul, opsi = {}) {
         opsi.setelah ? h('button', { class: 'btn emas', onclick: opsi.setelah.fn }, opsi.setelah.label + ' →') : null,
         salah.length && !opsi.sekali ? h('button', { class: opsi.setelah ? 'btn garis' : 'btn', onclick: () => jalankan(acak(salah), judul + ' (ulang)', opsi) }, 'Ulangi yang salah (' + salah.length + ')') : null,
         h('button', { class: (salah.length && !opsi.sekali) || opsi.setelah ? 'btn garis' : 'btn', onclick: () => halReview(opsi.semua || set, judul, false, opsi) }, 'Review jawaban'),
-        h('button', { class: 'btn garis', onclick: kemFn }, kemBawah))),
+        h('button', { class: 'btn garis', onclick: kemFn }, kemBawah),
+        opsi.daftar ? h('button', { class: 'btn garis', onclick: opsi.daftar.fn }, opsi.daftar.label) : null)),
       salah.length && !opsi.sekali ? h('div', { style: 'margin-top:18px' }, h('h3', { style: 'margin-bottom:8px' }, 'Perlu diulang'), h('div', { class: 'daftar' }, salah.map(s => h('div', { class: 'item', style: 'cursor:default' }, isiMat(h('span', { class: 'isi mat' }), s.pertanyaan))))) : null);
   };
   const tampil = () => {
@@ -1010,10 +1016,9 @@ function jalankan(set, judul, opsi = {}) {
     const s = set[i];
     const bahas = h('div'); const lanjut = h('button', { class: 'btn', hidden: true }, i + 1 === set.length ? 'Lihat hasil' : 'Soal berikutnya →');
     lanjut.onclick = () => { if (sekali) i = belumPertama(); else i++; tampil(); };
-    const bar = h('i'), nomor = h('div', { class: 'kuis-no', role: 'group', 'aria-label': 'Nomor soal', hidden: !sekali });
+    const bar = h('i'), nomor = h('div', { class: 'kuis-no', role: 'group', 'aria-label': 'Nomor soal' });
     const gambarProgres = () => {
-      bar.style.width = ((sekali ? set.filter(sudah).length : i) / set.length * 100) + '%';
-      if (!sekali) return;
+      if (!sekali) { bar.style.width = (i / set.length * 100) + '%'; return; }
       nomor.replaceChildren(...set.map((x, n) => h('button', { type: 'button', class: (sudah(x) ? (S.jawab.get(x.id) ? 'benar' : 'salah') : '') + (n === i ? ' kini' : ''),
         'aria-label': 'Soal ' + (n + 1) + (sudah(x) ? (S.jawab.get(x.id) ? ', benar' : ', salah') : ', belum dijawab'), 'aria-current': n === i ? 'step' : 'false', onclick: () => { if (n !== i) { i = n; tampil(); } } }, String(n + 1))));
       const n = belumPertama(); lanjut.textContent = n === set.length ? 'Lihat hasil' : 'Lanjut ke soal ' + (n + 1) + ' →';
@@ -1055,9 +1060,9 @@ function jalankan(set, judul, opsi = {}) {
       }
     }
     if (sekali) gambarProgres(); else setTimeout(gambarProgres, 30);
-    ganti(h('div', { class: 'jejak' }, h('button', { class: 'btn kecil garis', onclick: kemFn }, kemAtas),
+    ganti(h('div', { class: 'jejak' }, navAtas(),
       h('span', { class: 'redup' }, judul + ' · soal ' + (i + 1) + ' dari ' + set.length)),
-      h('div', { class: 'bar', style: 'margin:10px 0 14px' }, bar), nomor,
+      sekali ? nomor : h('div', { class: 'bar', style: 'margin:10px 0 14px' }, bar),
       h('div', { class: 'kotak soal' },
         h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, h('span', { class: 'badge' }, s.topik), h('span', { class: 'badge' }, TINGKAT[s.kesulitan] || '')),
         isiMat(h('div', { class: 'tanya mat' }), s.pertanyaan), gambarSoal(s.gambar), opsi, bahas, h('div', { style: 'margin-top:14px' }, lanjut)));
@@ -1069,10 +1074,10 @@ function jalankan(set, judul, opsi = {}) {
 async function halReview(set, judul, hanyaSalah = false, opsi = {}) {
   const kemFn = opsi.kembali ? opsi.kembali.fn : daftarLatihan, kemAtas = opsi.kembali ? '← ' + opsi.kembali.label : '← Daftar latihan', kemBawah = opsi.kembali ? opsi.kembali.label : 'Kembali ke daftar';
   const dijawab = set.filter(s => S.jawab.has(s.id));
-  ganti(h('div', { class: 'jejak' }, h('button', { class: 'btn kecil garis', onclick: kemFn }, kemAtas), h('span', { class: 'redup' }, judul)),
+  ganti(h('div', { class: 'jejak' }, tombolKembali(opsi, kemFn, kemAtas), h('span', { class: 'redup' }, judul)),
     h('p', { class: 'redup', style: 'margin-top:14px' }, 'Memuat review…'));
   const { data, error } = await db.rpc('ambil_review', { p_ids: dijawab.map(s => s.id) });
-  if (error) { ganti(h('div', { class: 'jejak' }, h('button', { class: 'btn kecil garis', onclick: kemFn }, kemAtas)), h('p', { class: 'err', style: 'margin-top:14px' }, pesanError(error))); cekSesi(); return; }
+  if (error) { ganti(h('div', { class: 'jejak' }, tombolKembali(opsi, kemFn, kemAtas)), h('p', { class: 'err', style: 'margin-top:14px' }, pesanError(error))); cekSesi(); return; }
   const kunci = new Map((data || []).map(r => [r.soal_id, r]));
   const benarN = dijawab.filter(s => S.jawab.get(s.id)).length;
   const tampilkan = dijawab.filter(s => !hanyaSalah || !S.jawab.get(s.id));
@@ -1098,7 +1103,7 @@ async function halReview(set, judul, hanyaSalah = false, opsi = {}) {
         h('b', {}, 'Pembahasan'),
         isiMat(h('p', { class: 'mat' }), k.pembahasan || 'Pembahasan untuk soal ini belum tersedia.'), gambarSoal(k.gambar_bahas)));
   };
-  ganti(h('div', { class: 'jejak' }, h('button', { class: 'btn kecil garis', onclick: kemFn }, kemAtas), h('span', { class: 'redup' }, judul)),
+  ganti(h('div', { class: 'jejak' }, tombolKembali(opsi, kemFn, kemAtas), h('span', { class: 'redup' }, judul)),
     h('h1', { style: 'margin:14px 0 4px' }, 'Review jawaban'),
     h('p', { class: 'redup' }, benarN + ' dari ' + dijawab.length + ' soal yang sudah kamu jawab benar. Ini hasil terakhirmu.'),
     dijawab.length ? h('div', { class: 'alat' }, chips) : null,
