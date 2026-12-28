@@ -741,3 +741,6 @@ dialog.selesai-pop{background:linear-gradient(160deg,rgba(124,58,237,.18),transp
 .pb-teks{display:none}
 .bingkai.penuh .penuh-bar>.btn:not(.pb-tutup){order:2;flex:1 1 0;min-height:38px;justify-content:center;text-align:center;font-size:.84rem}
 }
+/* tombol kuis yang sudah selesai dikerjakan */
+.btn.kuis-ok{border-color:rgba(74,222,128,.5);background:rgba(74,222,128,.12);color:var(--ok)}
+@media(max-width:640px){.kuis-ok-teks{display:none}}

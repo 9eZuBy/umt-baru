@@ -921,8 +921,23 @@ async function jumlahKuis(id) {
 }
 function tombolKuis(id) {
   const t = h('button', { type: 'button', class: 'btn kecil garis', hidden: true, onclick: () => { location.hash = 'kuis/' + id; } }, 'Kuis');
-  jumlahKuis(id).then(n => { if (n) { t.replaceChildren(ikonGaris('kuis'), 'Kuis (' + n + ')'); t.hidden = false; } });
+  Promise.all([jumlahKuis(id), kuisSelesai(id)]).then(([n, selesai]) => {
+    if (!n) return;
+    if (selesai) { t.classList.add('kuis-ok'); t.title = 'Kuis sudah selesai dikerjakan, tinggal review'; t.replaceChildren(h('span', {}, '✓ Kuis', h('span', { class: 'kuis-ok-teks' }, ' selesai'), ' · Review')); }
+    else t.replaceChildren(ikonGaris('kuis'), 'Kuis (' + n + ')');
+    t.hidden = false;
+  });
   return t;
+}
+// Kuis selesai kalau semua soalnya sudah dijawab. Kalau gagal dimuat, dianggap belum, supaya tombol kuis tetap tampil.
+async function kuisSelesai(id) {
+  if (!id) return false;
+  try {
+    const ids = (await muatKuis()).get(id) || [];
+    if (!ids.length) return false;
+    const { data, error } = await db.from('jawaban').select('soal_id').in('soal_id', ids);
+    return !error && new Set((data || []).map(r => r.soal_id)).size >= ids.length;
+  } catch (e) { return false; }
 }
 S.kuisP = null;
 function muatKuis() {
