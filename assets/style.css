@@ -744,3 +744,8 @@ dialog.selesai-pop{background:linear-gradient(160deg,rgba(124,58,237,.18),transp
 /* tombol kuis yang sudah selesai dikerjakan */
 .btn.kuis-ok{border-color:rgba(74,222,128,.5);background:rgba(74,222,128,.12);color:var(--ok)}
 @media(max-width:640px){.kuis-ok-teks{display:none}}
+/* gambar khas tiap bab di daftar Materi: warna kartu dan lapis di belakangnya mengikuti babnya */
+.tumpuk.bab .thumb.thumb-materi,.tumpuk.bab .lapis{background:linear-gradient(135deg,var(--b1),var(--b2))}
+.tumpuk.bab .l1{filter:brightness(.8)}
+.tumpuk.bab .l2{filter:brightness(.58)}
+.tumpuk.bab .jml{display:none} /* jumlah materi sudah tertulis di samping, jadi gambar tidak perlu tertutup */

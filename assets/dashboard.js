@@ -387,10 +387,11 @@ function kartuBuku(k) {
 const hashSeri = (nama) => '#seri/' + encodeURIComponent(nama);
 function kartuSeri(nama, arr, sel) {
   const lanjut = arr.find(k => !(S.progres.get(k.id) || {}).selesai);
+  const g = typeof gambarBab === 'function' ? gambarBab(nama) : null;   // gambar khas bab; tanpa itu dipakai ikon buku
   return h('button', { class: 'item playlist-kepala seri-kepala', onclick: () => { S.scroll.materi = scrollY; location.hash = hashSeri(nama).slice(1); } },
-    h('span', { class: 'tumpuk' + (arr.length > 2 ? ' t3' : arr.length > 1 ? ' t2' : '') },
+    h('span', { class: 'tumpuk' + (arr.length > 2 ? ' t3' : arr.length > 1 ? ' t2' : '') + (g ? ' bab' : ''), style: g ? '--b1:' + g.warna[0] + ';--b2:' + g.warna[1] : '' },
       h('span', { class: 'lapis l2' }), h('span', { class: 'lapis l1' }),
-      h('span', { class: 'thumb thumb-materi' }, ikonGaris('materi'), h('span', { class: 'jml' }, ikonGaris('daftar'), String(arr.length)))),
+      h('span', { class: 'thumb thumb-materi' }, g ? h('img', { src: g.src, alt: '', draggable: 'false' }) : ikonGaris('materi'), h('span', { class: 'jml' }, ikonGaris('daftar'), String(arr.length)))),
     h('span', { class: 'isi' }, h('b', {}, nama),
       h('small', {}, arr.length + ' materi · ' + sel + '/' + arr.length + ' selesai'),
       h('span', { class: 'mini-bar' }, h('i', { style: 'width:' + Math.round(sel / arr.length * 100) + '%' })),
