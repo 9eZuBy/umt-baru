@@ -120,7 +120,7 @@ async function muatTunggu() {
 }
 function kartuBayar(o) {
   const paket = 'Paket ' + String(o.paket).replace(/-/g, ' ');
-  const wa = 'https://wa.me/' + SITUS.whatsapp + '?text=' + encodeURIComponent('Halo UMT Academy, saya konfirmasi pembayaran.\nKode pesanan: ' + o.kode + '\nPaket: ' + paket + '\nTotal: ' + rupiah(o.harga) + '\nEmail akun: ' + S.user.email);
+  const wa = 'https://wa.me/' + SITUS.whatsapp + '?text=' + encodeURIComponent('Halo Admin UMTacademy, saya ingin mengonfirmasi pembayaran.\n\nKode pesanan: ' + o.kode + '\nPaket: ' + paket + '\nTotal: ' + rupiah(o.harga) + '\nEmail akun: ' + S.user.email + '\n\nBerikut saya lampirkan bukti pembayarannya. Mohon dicek dan diaktifkan aksesnya. Terima kasih.');
   return h('section', { class: 'kotak', style: 'max-width:640px;margin:20px 0' }, h('span', { class: 'badge tunggu' }, 'Menunggu pembayaran'),
     h('h2', { style: 'margin:10px 0 4px;font-size:1.4rem' }, 'Selesaikan pembayaranmu'),
     h('p', { class: 'redup', style: 'margin-bottom:14px' }, 'Transfer sesuai total, lalu kirim bukti dan kode pesanan lewat WhatsApp.'),
@@ -131,6 +131,7 @@ function kartuBayar(o) {
     h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;margin:14px 0' },
       h('a', { class: 'btn emas', href: wa, target: '_blank', rel: 'noopener' }, 'Konfirmasi via WhatsApp'),
       h('a', { class: 'btn garis', href: '../join/?paket=' + encodeURIComponent(o.paket) }, 'Ganti paket')),
+    h('p', { style: 'font-size:.9rem;margin-bottom:8px' }, 'Setelah WhatsApp terbuka, lampirkan foto atau tangkapan layar bukti transfer, lalu kirim.'),
     h('p', { class: 'redup', style: 'font-size:.9rem' }, 'Sudah mengirim bukti? Akses aktif ' + SITUS.waktuAktivasi + '. Muat ulang halaman ini untuk melihat statusnya.'));
 }
 
