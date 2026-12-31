@@ -561,14 +561,36 @@ async function halBaca(k) {
   } catch (e) { area.replaceChildren(h('p', { class: 'err' }, 'Konten tidak bisa dimuat: ' + (e.message || 'coba lagi nanti.'))); }
 }
 
+// Pencarian materi: yang tampil adalah materinya, bukan hanya babnya. Semua kata harus ada di judul, penjelasan, atau nama bab.
+function hasilCariMateri(q) {
+  const rapi = (t) => String(t || '').toLowerCase().replace(/[$\\{}]/g, '');
+  const kata = rapi(q).split(/\s+/).filter(Boolean), cocok = (t) => kata.every(w => rapi(t).includes(w));
+  const sudah = (k) => !!(S.progres.get(k.id) || {}).selesai;
+  const bab = [], judul = [], lain = [];
+  kelompok('materi').forEach((arr, nama) => {
+    if (cocok(nama)) bab.push(kartuSeri(nama, arr, arr.filter(sudah).length));
+    arr.forEach((k, i) => { if (cocok(k.judul)) judul.push([k, nama, i + 1]); else if (cocok(k.judul + ' ' + (k.deskripsi || '') + ' ' + nama)) lain.push([k, nama, i + 1]); });
+  });
+  const materi = [...judul, ...lain];   // yang judulnya cocok tampil lebih dulu
+  if (!materi.length) return [h('p', { class: 'redup' }, 'Tidak ada materi yang cocok dengan "' + q + '". Coba kata lain yang lebih pendek.')];
+  return [bab.length ? h('div', { class: 'kat' }, 'Bab') : null, ...bab, h('div', { class: 'kat', role: 'status' }, materi.length + ' materi ditemukan'),
+    h('div', { class: 'cari-daftar' }, materi.map(([k, nama, no]) => h('article', { class: 'kartu-materi' + (sudah(k) ? ' tuntas' : '') },
+      h('span', { class: 'km-no' }, sudah(k) ? '✓' : String(no)),
+      h('div', { class: 'km-isi' }, h('b', {}, k.judul), h('span', { class: 'km-bab' }, 'Bab ' + nama + ' · materi ' + no),
+        k.deskripsi ? isiMat(h('small', { class: 'mat' }), k.deskripsi) : null,
+        h('div', { class: 'km-aksi' }, h('button', { class: 'btn kecil emas', onclick: () => { location.hash = 'lihat/' + k.id; } }, sudah(k) ? 'Baca lagi' : 'Baca materi'),
+          h('a', { class: 'btn kecil garis', href: hashSeri(nama) }, 'Lihat bab'))))))].filter(Boolean);
+}
+
 function halDaftar(jenis) {
   const judul = { materi: 'Materi', video: 'Video pembelajaran', ebook: 'E-book' }[jenis];
   const daftar = S.konten.filter(k => k.jenis === jenis);
   const selesaiN = daftar.filter(k => (S.progres.get(k.id) || {}).selesai).length;
   const kotak = h('div', {});
-  const cari = h('input', { type: 'search', placeholder: 'Cari…', 'aria-label': 'Cari' });
+  const cari = h('input', { type: 'search', placeholder: jenis === 'materi' ? 'Cari materi atau bab…' : 'Cari…', 'aria-label': jenis === 'materi' ? 'Cari materi atau bab' : 'Cari' });
   const gambar = () => {
-    const q = cari.value.toLowerCase();
+    const q = cari.value.trim().toLowerCase();
+    if (jenis === 'materi' && q && daftar.length) { kotak.replaceChildren(...hasilCariMateri(cari.value.trim())); return; }
     const hasil = daftar.filter(k => (k.judul + ' ' + (k.deskripsi || '')).toLowerCase().includes(q));
     kotak.replaceChildren();
     if (!hasil.length) { kotak.append(h('p', { class: 'redup' }, daftar.length ? 'Tidak ada yang cocok.' : 'Belum ada konten di bagian ini.')); return; }
