@@ -749,3 +749,4 @@ dialog.selesai-pop{background:linear-gradient(160deg,rgba(124,58,237,.18),transp
 .tumpuk.bab .l1{filter:brightness(.8)}
 .tumpuk.bab .l2{filter:brightness(.58)}
 .tumpuk.bab .jml{display:none} /* jumlah materi sudah tertulis di samping, jadi gambar tidak perlu tertutup */
+.seri-kepala+.seri-kepala{margin-top:14px} /* beri jarak antarkartu bab */
