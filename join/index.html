@@ -35,7 +35,7 @@
    <div class="baris"><span class="redup">Total bayar</span><b id="rTotal" class="emas"></b></div>
   </div>
   <div class="info-bayar" id="rBayar"></div>
-  <p class="redup" style="font-size:.9rem">Setelah transfer, kirim bukti pembayaran dan kode pesanan ke WhatsApp. Akses aktif <span id="rWaktu"></span>.</p>
+  <p class="redup" style="font-size:.9rem">Setelah transfer, tekan tombol di bawah. Di WhatsApp, lampirkan foto atau tangkapan layar bukti transfer, lalu kirim. Akses aktif <span id="rWaktu"></span>.</p>
   <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><a class="btn emas" id="wa" target="_blank" rel="noopener">Konfirmasi via WhatsApp</a><a class="btn garis" href="../dashboard/#akun">Ke dashboard</a></div>
  </div>
 </main>
@@ -70,7 +70,7 @@ async function buatPesanan(){
   const p=daftar.find(x=>x.kode===data.paket)||paket;
   $('#kode').textContent=data.kode; $('#rPaket').textContent=p.nama; $('#rTotal').textContent=rupiah(data.harga);
   $('#rBayar').textContent=SITUS.infoBayar; $('#rWaktu').textContent=SITUS.waktuAktivasi;
-  $('#wa').href='https://wa.me/'+SITUS.whatsapp+'?text='+encodeURIComponent('Halo UMT Academy, saya konfirmasi pembayaran.\nKode pesanan: '+data.kode+'\nPaket: '+p.nama+'\nTotal: '+rupiah(data.harga)+'\nEmail akun: '+(user?user.email:''));
+  $('#wa').href='https://wa.me/'+SITUS.whatsapp+'?text='+encodeURIComponent('Halo Admin UMTacademy, saya ingin mengonfirmasi pembayaran.\n\nKode pesanan: '+data.kode+'\nPaket: '+p.nama+'\nTotal: '+rupiah(data.harga)+'\nEmail akun: '+(user?user.email:'')+'\n\nBerikut saya lampirkan bukti pembayarannya. Mohon dicek dan diaktifkan aksesnya. Terima kasih.');
   scrollTo(0,0);
 }
 $('#lanjut').onclick=async()=>{ const b=$('#lanjut'); b.disabled=true; $('#pesan3').textContent='';
