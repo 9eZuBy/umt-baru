@@ -28,6 +28,7 @@ async function mulai() {
     S.konten = k.data || [];
     (p.data || []).forEach(r => S.progres.set(r.konten_id, r));
   }
+  await muatTunggu();
   addEventListener('hashchange', arah);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') cekSesi(); });
   setInterval(() => { if (document.visibilityState === 'visible') cekSesi(); }, 15000);
@@ -110,8 +111,32 @@ function arah() {
   return halDaftar(k);
 }
 
+// Pesanan yang belum dibayar: info pembayaran dan tombol WhatsApp tetap bisa dibuka lagi setelah halaman pesanan ditutup.
+async function muatTunggu() {
+  try {
+    const { data } = await db.from('pesanan').select('kode,paket,harga,status,dibuat').eq('status', 'menunggu').order('dibuat', { ascending: false }).limit(1);
+    S.tunggu = (data || []).find(o => o.status === 'menunggu') || null;
+  } catch (e) { S.tunggu = null; }
+}
+function kartuBayar(o) {
+  const paket = 'Paket ' + String(o.paket).replace(/-/g, ' ');
+  const wa = 'https://wa.me/' + SITUS.whatsapp + '?text=' + encodeURIComponent('Halo UMT Academy, saya konfirmasi pembayaran.\nKode pesanan: ' + o.kode + '\nPaket: ' + paket + '\nTotal: ' + rupiah(o.harga) + '\nEmail akun: ' + S.user.email);
+  return h('section', { class: 'kotak', style: 'max-width:640px;margin:20px 0' }, h('span', { class: 'badge tunggu' }, 'Menunggu pembayaran'),
+    h('h2', { style: 'margin:10px 0 4px;font-size:1.4rem' }, 'Selesaikan pembayaranmu'),
+    h('p', { class: 'redup', style: 'margin-bottom:14px' }, 'Transfer sesuai total, lalu kirim bukti dan kode pesanan lewat WhatsApp.'),
+    h('div', { class: 'kode' }, o.kode),
+    h('div', { style: 'margin-top:12px' }, h('div', { class: 'baris' }, h('span', { class: 'redup' }, 'Paket'), h('b', {}, paket)),
+      h('div', { class: 'baris' }, h('span', { class: 'redup' }, 'Total bayar'), h('b', { class: 'emas' }, rupiah(o.harga)))),
+    h('div', { class: 'info-bayar' }, SITUS.infoBayar),
+    h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;margin:14px 0' },
+      h('a', { class: 'btn emas', href: wa, target: '_blank', rel: 'noopener' }, 'Konfirmasi via WhatsApp'),
+      h('a', { class: 'btn garis', href: '../join/?paket=' + encodeURIComponent(o.paket) }, 'Ganti paket')),
+    h('p', { class: 'redup', style: 'font-size:.9rem' }, 'Sudah mengirim bukti? Akses aktif ' + SITUS.waktuAktivasi + '. Muat ulang halaman ini untuk melihat statusnya.'));
+}
+
 function halKunci() {
   const exp = S.member.aktif_sampai;
+  if (S.tunggu) { ganti(h('h1', {}, exp ? 'Masa aksesmu sudah berakhir' : 'Akses belum aktif'), kartuBayar(S.tunggu)); return; }
   ganti(h('div', { class: 'kotak kunci' }, h('div', { class: 'ik' }, ikonGaris('kunci')),
     h('h2', {}, exp ? 'Masa aksesmu sudah berakhir' : 'Akses belum aktif'),
     h('p', { class: 'redup', style: 'margin:8px 0 18px' }, exp ? 'Berakhir pada ' + tanggal(exp) + '. Progres belajarmu tetap tersimpan.' : 'Pilih paket untuk membuka materi, video, dan latihan soal.'),
@@ -162,6 +187,7 @@ async function halBeranda() {
     S.aktif ? h('a', { class: 'br-akses' + (hampir ? ' hampir' : ''), href: hampir ? '../join/' : '#akun', title: 'Aktif sampai ' + tanggal(S.member.aktif_sampai) },
       ikonGaris('waktu'), h('span', {}, 'Akses ' + sisa + ' hari lagi'), hampir ? h('b', {}, 'Perpanjang') : null) : null);
   const exp = S.member.aktif_sampai;
+  if (!S.aktif && S.tunggu) { ganti(kepala, kartuBayar(S.tunggu)); return; }
   if (!S.aktif) { ganti(kepala, h('div', { class: 'kotak kunci', style: 'margin-top:20px' }, h('h2', {}, exp ? 'Masa aksesmu sudah berakhir' : 'Akses belum aktif'), h('p', { class: 'redup', style: 'margin:8px 0 18px' }, exp ? 'Berakhir pada ' + tanggal(exp) + '. Progres belajarmu tetap tersimpan.' : 'Kamu belum punya paket aktif. Jika sudah membayar, tunggu verifikasi lalu muat ulang halaman ini.'), h('a', { class: 'btn emas', href: '../join/' }, exp ? 'Perpanjang akses' : 'Beli akses'))); return; }
 
   const sudah = (k) => !!(S.progres.get(k.id) || {}).selesai;
@@ -196,7 +222,7 @@ async function halBeranda() {
   const progres = h('section', { class: 'br-kartu' }, h('h3', {}, 'Progres belajar'), per('materi', 'Materi'), per('video', 'Video'), latihan.el, per('ebook', 'E-book'));
   const kuis = h('section', { class: 'br-kartu', hidden: true });
   const bawah = h('div', { class: 'br-bawah satu' }, progres, kuis);
-  ganti(kepala, h('div', { class: 'br-atas-grid' }, banner, ringkas), bawah);
+  ganti(kepala, hampir && S.tunggu ? kartuBayar(S.tunggu) : null, h('div', { class: 'br-atas-grid' }, banner, ringkas), bawah);
 
   // Angka jawaban dan kuis menyusul supaya halaman langsung tampil.
   try {
@@ -1160,7 +1186,7 @@ async function halAkun() {
   } }, h('h3', {}, 'Ganti kata sandi'), h('label', { class: 'redup', for: 'sandi-baru' }, 'Kata sandi baru, minimal 6 karakter'),
     h('div', { class: 'ak-kolom' }, kata, lihat), h('p', { id: 'pesan', role: 'status' }), simpan);
 
-  ganti(h('h1', {}, 'Akun'), h('div', { class: 'ak-grid' }, h('div', {}, profil, akses), h('div', {}, riwayat, sandi)));
+  ganti(h('h1', {}, 'Akun'), S.tunggu ? kartuBayar(S.tunggu) : null, h('div', { class: 'ak-grid' }, h('div', {}, profil, akses), h('div', {}, riwayat, sandi)));
 
   const { data, error } = await db.from('pesanan').select('kode,paket,harga,status,dibuat').order('dibuat', { ascending: false });
   const STATUS = { menunggu: ['Menunggu pembayaran', 'tunggu'], aktif: ['Berhasil', 'ok'], ditolak: ['Ditolak', 'tolak'] };
