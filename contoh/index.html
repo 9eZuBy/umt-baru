@@ -1,31 +1,324 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Contoh Materi - UMT Academy</title>
+<title>Contoh Materi Gratis: Pengantar Persamaan Kuadrat - UMT Academy</title>
+<meta name="description" content="Baca satu materi asli UMT Academy dan kerjakan 7 soal kuisnya, gratis dan tanpa akun.">
+<link rel="icon" type="image/png" href="../assets/favicon.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <style>
-body{font-family:system-ui,Segoe UI,Roboto,sans-serif;max-width:760px;margin:0 auto;padding:24px 20px 48px;line-height:1.75;color:#1d1530;background:#fff}
-h1{color:#5b1a9a;margin-bottom:4px}h2{color:#7c22c9;margin-top:32px}
-.rumus{background:#f5ecff;border-left:4px solid #7c22c9;padding:12px 18px;border-radius:8px;margin:14px 0}
-.contoh{background:#fff8e1;border-left:4px solid #fbc02d;padding:12px 18px;border-radius:8px;margin:14px 0}
-.cta{background:#1b1427;color:#fff;padding:14px 18px;border-radius:10px;margin-top:32px}.cta a{color:#fbc02d}
-body{background:#fff}</style><link rel="icon" type="image/png" href="../assets/favicon.png"></head><body><div style="max-width:760px;margin:auto"><a href="../" style="font-weight:700;color:#5b1a9a;text-decoration:none">← UMTacademy</a></div>
-<h1>Persamaan Kuadrat</h1>
-<p style="color:#6b5a85">Contoh materi UMT Academy</p>
-<h2>1. Bentuk umum</h2>
-<p>Persamaan kuadrat adalah persamaan yang pangkat tertingginya dua:</p>
-<div class="rumus">$$ax^2+bx+c=0,\quad a\neq 0$$</div>
-<h2>2. Rumus kuadrat (ABC)</h2>
-<div class="rumus">$$x_{1,2}=\frac{-b\pm\sqrt{b^2-4ac}}{2a}$$</div>
-<p>Nilai $D=b^2-4ac$ disebut <b>diskriminan</b>:</p>
-<ul><li>$D>0$: dua akar real berbeda</li><li>$D=0$: dua akar real kembar</li><li>$D<0$: tidak ada akar real</li></ul>
-<h2>3. Jumlah dan hasil kali akar</h2>
-<div class="rumus">$$x_1+x_2=-\frac{b}{a},\qquad x_1\cdot x_2=\frac{c}{a}$$</div>
-<h2>Contoh soal</h2>
-<div class="contoh"><b>Selesaikan</b> $x^2-5x+6=0$.<br><br>
-Faktorkan: $(x-2)(x-3)=0$, sehingga $x=2$ atau $x=3$.<br>
-Cek: jumlah akar $=5=-\frac{-5}{1}$ dan hasil kali $=6=\frac{6}{1}$. ✔</div>
+:root{--u:#6d28d9;--u2:#8b5cf6;--tint:#f5f0ff;--ink:#1d1530;--mut:#6b5a85;--line:#e6dcf7;--ok:#15803d;--warn:#b45309}
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;color:var(--ink);background:#fff;line-height:1.75;font-size:17px}
+.wrap{max-width:780px;margin:0 auto;padding:0 20px 56px}
+header{background:linear-gradient(135deg,#4c1d95,#7c3aed 60%,#a78bfa);color:#fff;padding:44px 20px 40px}
+header .wrap{padding-bottom:0}
+.tag{display:inline-block;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);padding:3px 14px;border-radius:99px;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;font-weight:600}
+h1{font-size:2rem;line-height:1.25;margin:14px 0 8px;letter-spacing:-.01em}
+header p{margin:0;opacity:.9;max-width:600px}
+.meta{display:flex;gap:18px;flex-wrap:wrap;margin-top:18px;font-size:.88rem;opacity:.95}
+nav.toc{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 4px}
+nav.toc a{padding:6px 14px;border-radius:99px;border:1px solid var(--line);background:var(--tint);color:var(--u);text-decoration:none;font-size:.85rem;font-weight:600}
+h2{font-size:1.4rem;margin:44px 0 6px;color:var(--u);letter-spacing:-.01em;scroll-margin-top:16px}
+h2 .no{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--u),var(--u2));color:#fff;font-size:.95rem;margin-right:10px;vertical-align:2px}
+h3{font-size:1.08rem;margin:26px 0 4px}
+.box{border-radius:14px;padding:14px 18px;margin:16px 0;border:1px solid var(--line)}
+.box>b:first-child{display:block;font-size:.78rem;letter-spacing:.07em;text-transform:uppercase;margin-bottom:2px}
+.tujuan{background:var(--tint)}.tujuan b:first-child{color:var(--u)}
+.rumus{background:var(--tint);border-left:5px solid var(--u2);border-radius:6px 14px 14px 6px}
+.rumus b:first-child{color:var(--u)}
+.ingat{background:#fffbeb;border-color:#fde68a}.ingat b:first-child{color:var(--warn)}
+.salah{background:#fef2f2;border-color:#fecaca}.salah b:first-child{color:#b91c1c}
+.contoh{background:#f0fdf4;border-color:#bbf7d0}.contoh b:first-child{color:var(--ok)}
+.box ul,.box ol{margin:6px 0;padding-left:22px}
+figure{margin:20px 0;text-align:center}
+figure svg{max-width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:14px}
+figcaption{font-size:.85rem;color:var(--mut);margin-top:6px}
+details{border:1px solid var(--line);border-radius:12px;margin:10px 0;background:#fff}
+details summary{cursor:pointer;padding:10px 16px;font-weight:600;color:var(--u);list-style:none}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:'▸';display:inline-block;margin-right:8px;transition:transform .2s}
+details[open] summary::before{transform:rotate(90deg)}
+details>div{padding:2px 18px 14px;border-top:1px dashed var(--line)}
+table{border-collapse:collapse;width:100%;font-size:.95rem;margin:14px 0}
+th,td{border:1px solid var(--line);padding:8px 12px;text-align:center}
+th{background:var(--tint);color:var(--u)}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0}
+.cta{background:linear-gradient(135deg,#1b1427,#2e1a52);color:#fff;border-radius:16px;padding:20px 22px;margin-top:44px}
+.cta b{color:#fbbf24}
+figure svg{width:100%;max-width:440px}
+.gulir{overflow-x:auto}
+@media(max-width:520px){.gulir th,.gulir td{padding:7px 5px;font-size:.88rem}}
+.coba{border:1px solid var(--line);background:var(--tint);border-radius:14px;padding:18px;margin:18px 0;text-align:center}
+.coba svg{width:100%;max-width:380px;height:auto;background:#fff;border:1px solid var(--line);border-radius:12px}
+.coba p{margin:12px 0;font-size:1.05rem;min-height:3.5em}.coba small{color:var(--mut)}
+.tombol{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.tombol button{font:inherit;font-weight:600;padding:9px 18px;border-radius:12px;border:1px solid var(--u);background:var(--u);color:#fff;cursor:pointer;min-height:44px}
+.tombol button.sepi{background:#fff;color:var(--u)}.tombol button.sepi[aria-pressed=true]{background:var(--u);color:#fff}
+.tombol button:disabled{opacity:.4;cursor:default}.tombol button:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
+.pil{gap:6px;margin:4px 0 10px}.pil button{padding:6px 14px;min-width:52px}
+.box li{margin:6px 0}
+.coba input[type=range]{width:100%;max-width:340px;height:32px;accent-color:var(--u)}
+figure svg.kecil{max-width:350px}
+.salah li b:first-child{color:inherit}
+.coba label{display:block}
+.katex{white-space:nowrap}
+.naik{font-size:.72em;vertical-align:.55em;line-height:0}
+.atas{position:sticky;top:0;z-index:10;background:#110c19}
+.atas div{max-width:780px;margin:0 auto;padding:9px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.atas .logo{display:flex;align-items:center;gap:10px;color:#fff;font-weight:800;text-decoration:none}
+.atas .logo b{color:#fbc02d}.atas img{width:34px;height:34px;border-radius:9px;background:#fff}
+.beli{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:8px 20px;border-radius:99px;background:#fbc02d;color:#2a1a00;font-weight:700;font-size:.92rem;text-decoration:none;white-space:nowrap}
+.beli:hover{background:#ffd257}html{overflow-x:clip}h2{scroll-margin-top:70px}
+.kuis{border:1px solid var(--line);background:var(--tint);border-radius:16px;padding:18px;margin:18px 0;scroll-margin-top:66px}
+.kuis .nomor{display:flex;gap:6px;margin-bottom:14px}
+.kuis .nomor button{flex:1;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--mut);font:inherit;font-size:.92rem;font-weight:600;cursor:pointer}
+.kuis .nomor .benar{background:#dcfce7;border-color:#86efac;color:#166534}.kuis .nomor .salah{background:#fee2e2;border-color:#fca5a5;color:#991b1b}
+.kuis .nomor .kini{outline:3px solid var(--u2);outline-offset:1px}
+.kuis .ket{font-size:.85rem;color:var(--mut)}.kuis .tanya{font-weight:600;font-size:1.08rem;margin:4px 0 14px}
+.kuis .gb svg{display:block;width:100%;max-width:380px;height:auto;margin:14px auto;border:1px solid var(--line);border-radius:12px}
+.kuis .opsi{display:grid;gap:10px}
+.kuis .opsi button{display:flex;gap:12px;align-items:center;min-height:50px;padding:10px 14px;text-align:left;font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.kuis .opsi button:hover:not(:disabled){border-color:var(--u2)}.kuis .opsi button:disabled{cursor:default}
+.kuis .opsi i{flex:none;width:28px;height:28px;border-radius:8px;background:var(--tint);color:var(--u);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:.85rem}
+.kuis .opsi .benar{background:#f0fdf4;border-color:#22c55e}.kuis .opsi .salah{background:#fef2f2;border-color:#ef4444}
+.kuis button:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
+.kuis .bahas{background:#fff;border:1px solid var(--line);border-left:5px solid #22c55e;border-radius:6px 12px 12px 6px;padding:12px 16px;margin-top:14px}
+.kuis .bahas.no{border-left-color:#ef4444}.kuis .bahas p{margin:4px 0 0}
+.kuis .tombol{margin:16px 0 0}.kuis .skor{text-align:center;font-size:1.3rem;font-weight:700;margin:8px 0}
+.cta p{margin:6px 0 12px}.cta>b{font-size:1.25rem}.cta ul{list-style:none;padding:0;margin:0 0 18px}.cta li{margin:5px 0;padding-left:26px;position:relative}.cta li::before{content:'✓';position:absolute;left:0;color:#fbbf24;font-weight:700}
+.cta small{display:block;margin-top:12px;opacity:.8}
+.ajak{display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(135deg,#1b1427,#2e1a52);color:#fff;border-radius:16px;padding:16px 20px;margin:32px 0 0}
+.ajak b{color:#fbbf24}.ajak p{margin:2px 0 0;font-size:.95rem;line-height:1.6}.ajak .beli{flex:none}
+.kuis .ajak{margin:18px 0 0}
+@media(max-width:600px){.ajak{display:block}.ajak .beli{margin-top:12px;width:100%}.cta .beli{width:100%}}
+@media(max-width:520px){.atas div{padding:8px 16px}.beli{padding:8px 16px}.kuis{padding:14px}.kuis .nomor{gap:5px}body{font-size:16px}h1{font-size:1.6rem}header{padding:32px 16px 30px}.wrap{padding-left:16px;padding-right:16px}}
+</style></head><body>
+<div class="atas"><div><a class="logo" href="../"><img src="../assets/logo-192.png" alt="" width="34" height="34"><span>UMT<b>academy</b></span></a><a class="beli" href="../join/">Beli akses</a></div></div>
+<header><div class="wrap">
+<span class="tag">Contoh materi gratis</span>
+<h1>Pengantar Persamaan Kuadrat</h1>
+<p>Kita mencari lebar sebuah taman yang hanya diketahui luasnya. Dari sana kita mengenal persamaan kuadrat dan arti penyelesaiannya.</p>
+<div class="meta"><span>±35 menit</span><span>Tingkat: dasar</span><span>Bekal: perkalian aljabar</span></div>
+</div></header>
+<div class="wrap">
+<nav class="toc"><a href="#s1">Asal persamaannya</a><a href="#s2">Bentuk umum</a><a href="#s3">Arti penyelesaian</a><a href="#s4">Dua penyelesaian</a><a href="#s5">Merapikan bentuk</a><a href="#s6">Contoh</a><a href="#s7">Salah kaprah</a><a href="#s8">Ringkasan</a><a href="#kuis">Kuis</a></nav>
+
+<div class="box tujuan"><b>Setelah materi ini, kamu bisa</b>
+<ul><li>Menyusun persamaan kuadrat dari sebuah keadaan sehari-hari.</li>
+<li>Mengenali persamaan kuadrat dan menyebutkan nilai $a$, $b$, dan $c$.</li>
+<li>Menjelaskan arti penyelesaian dan mengapa jumlahnya bisa dua.</li></ul></div>
+
+<h2 id="s1"><span class="no">1</span>Dari mana persamaan kuadrat muncul</h2>
+
+<p>Seorang petani mempunyai taman berbentuk persegi panjang. Panjang taman itu 2 meter lebih dari lebarnya, dan luasnya 35 meter persegi. Petani itu ingin memasang pagar, jadi ia perlu tahu ukuran lebar tamannya.</p>
+<p>Lebar taman belum kita ketahui, jadi kita beri nama $x$. Karena panjangnya 2 meter lebih, panjang taman adalah $x+2$. Taman ini bisa kita bagi menjadi dua bagian, yaitu sebuah persegi dengan sisi $x$ dan sebuah persegi panjang sempit yang ukurannya 2 kali $x$.</p>
+<figure><svg id="g1" class="kecil" role="img" aria-label="Taman dengan lebar x dan panjang x + 2, dibagi menjadi persegi x kali x dan persegi panjang 2 kali x"></svg><figcaption>Luas taman terdiri dari dua bagian, yaitu x² dan 2x.</figcaption></figure>
+<p>Luas bagian pertama adalah $x\times x$, yang kita tulis $x^2$. Luas bagian kedua adalah $2x$. Kalau dijumlahkan, luasnya harus 35:</p>
+$$x^2+2x=35$$
+<p>Kita pindahkan 35 ke ruas kiri, supaya ruas kanannya menjadi 0:</p>
+$$x^2+2x-35=0$$
+<p>Persamaan inilah yang harus kita selesaikan untuk mengetahui lebar taman. Di dalamnya ada $x$ yang dikalikan dengan dirinya sendiri, dan ini tidak kita temukan pada persamaan seperti $2x+3=11$.</p>
+
+<h2 id="s2"><span class="no">2</span>Bentuk umum persamaan kuadrat</h2>
+
+<p>Kata "kuadrat" berkaitan dengan persegi. Pada gambar tadi, $x^2$ adalah luas persegi yang sisinya $x$. Karena itu persamaan yang pangkat tertinggi variabelnya 2 disebut <b>persamaan kuadrat</b>.</p>
+<p>Persamaan taman terdiri dari tiga bagian: bagian yang memuat $x^2$, bagian yang memuat $x$, dan sebuah bilangan saja. Semua persamaan kuadrat bisa ditulis dengan susunan yang sama:</p>
+<div class="box rumus"><b>Bentuk umum</b>
+$$ax^2+bx+c=0$$
+dengan $a\ne0$. Bilangan $a$ adalah pengali $x^2$, bilangan $b$ adalah pengali $x$, dan $c$ adalah bilangan yang berdiri sendiri.</div>
+<p>Syarat $a\ne0$ diperlukan karena kalau $a=0$, bagian $x^2$ hilang. Yang tersisa hanya $bx+c=0$, dan itu bukan persamaan kuadrat lagi.</p>
+<p>Berikut beberapa persamaan beserta nilai $a$, $b$, dan $c$. Perhatikan bahwa tanda negatif ikut dengan bilangan di belakangnya.</p>
+<div class="gulir"><table><tr><th>Persamaan</th><th>$a$</th><th>$b$</th><th>$c$</th></tr>
+<tr><td>$x^2+2x-35=0$</td><td>1</td><td>2</td><td>−35</td></tr>
+<tr><td>$3x^2-x+4=0$</td><td>3</td><td>−1</td><td>4</td></tr>
+<tr><td>$x^2-16=0$</td><td>1</td><td>0</td><td>−16</td></tr>
+<tr><td>$-2x^2+5x=0$</td><td>−2</td><td>5</td><td>0</td></tr></table></div>
+<p>Pada $x^2-16=0$ tidak ada bagian yang memuat $x$, jadi $b=0$. Persamaan itu tetap persamaan kuadrat, karena $x^2$ masih ada.</p>
+
+<h2 id="s3"><span class="no">3</span>Arti menyelesaikan persamaan kuadrat</h2>
+
+<p>Menyelesaikan persamaan berarti mencari nilai $x$ yang membuat persamaan itu benar. Untuk persamaan taman, kita mencari nilai $x$ yang membuat $x^2+2x-35$ hasilnya 0.</p>
+<p>Kita belum mempunyai cara yang cepat, jadi untuk sementara kita coba beberapa bilangan:</p>
+<div class="gulir"><table><tr><th>$x$</th><th>$x^2+2x-35$</th><th>Hasil</th></tr>
+<tr><td>3</td><td>$9+6-35$</td><td>−20</td></tr>
+<tr><td>4</td><td>$16+8-35$</td><td>−11</td></tr>
+<tr><td>5</td><td>$25+10-35$</td><td><b>0</b></td></tr>
+<tr><td>6</td><td>$36+12-35$</td><td>13</td></tr></table></div>
+<p>Untuk $x=5$ hasilnya tepat 0. Jadi lebar taman 5 meter dan panjangnya 7 meter. Luasnya memang $5\times7=35$ meter persegi.</p>
+<p>Sekarang kita lihat apakah ada nilai lain yang juga menghasilkan 0. Geser nilai $x$ pada alat berikut, dan cobalah juga bilangan yang negatif.</p>
+<div class="coba">
+<label for="gx"><small>Geser untuk mengubah nilai x</small></label>
+<input id="gx" type="range" min="-9" max="7" value="3">
+<div class="gulir"><table id="tabel"></table></div>
+<p id="hasil" aria-live="polite"></p>
+</div>
+<p>Ternyata $x=-7$ juga menghasilkan 0, karena $49-14-35=0$. Persamaan ini mempunyai dua penyelesaian, yaitu $x=5$ dan $x=-7$.</p>
+<p>Lebar taman tidak mungkin negatif, jadi untuk soal taman kita hanya memakai $x=5$. Kalau yang ditanyakan hanya penyelesaian persamaannya, kedua nilai itu kita tulis.</p>
+<div class="box ingat"><b>Istilah akar</b>
+Penyelesaian persamaan kuadrat juga disebut <b>akar</b> persamaan. Kalau ada soal yang menanyakan akar dari $x^2+2x-35=0$, yang diminta adalah nilai $x$, yaitu 5 dan −7. Di sini kata "akar" tidak berarti kamu harus menulis tanda $\sqrt{\ }$.</div>
+
+<div class="ajak"><div><b>Mudah diikuti, kan?</b><p>Semua materi di UMT Academy disusun seperti ini: dari keadaan sehari-hari, lalu pelan-pelan sampai ke rumusnya.</p></div><a class="beli" href="../join/">Buka semua materi</a></div>
+
+<h2 id="s4"><span class="no">4</span>Mengapa penyelesaiannya bisa dua</h2>
+
+<p>Alasannya paling mudah dilihat pada persamaan $x^2=9$. Kita mencari bilangan yang kalau dikalikan dengan dirinya sendiri hasilnya 9.</p>
+$$3\times3=9$$$$(-3)\times(-3)=9$$
+<p>Bilangan negatif yang dikalikan dengan bilangan negatif hasilnya positif, jadi 3 dan −3 sama-sama memenuhi. Pada garis bilangan, keduanya berada di sisi yang berlawanan dengan jarak yang sama dari 0.</p>
+<figure><svg id="g2" class="kecil" role="img" aria-label="Garis bilangan dengan titik −3 dan 3 yang berjarak sama dari 0"></svg><figcaption>Kuadrat dari −3 dan kuadrat dari 3 sama-sama 9.</figcaption></figure>
+<p>Penyelesaian $x^2=9$ kita tulis $x=3$ atau $x=-3$. Tulisan singkatnya $x=\pm3$, dan tanda $\pm$ dibaca "positif atau negatif".</p>
+<p>Banyaknya penyelesaian tidak selalu dua. Kita bandingkan tiga persamaan berikut:</p>
+<ul><li>$x^2=9$ mempunyai dua penyelesaian, yaitu 3 dan −3.</li>
+<li>$x^2=0$ mempunyai satu penyelesaian, yaitu 0, karena $-0$ sama dengan 0.</li>
+<li>$x^2=-4$ tidak mempunyai penyelesaian pada bilangan real. Bilangan positif dan bilangan negatif sama-sama menghasilkan kuadrat yang positif, jadi hasilnya tidak mungkin −4.</li></ul>
+<h3>Kalau yang dikuadratkan adalah sebuah kurung</h3>
+<p>Cara yang sama berlaku untuk $(x-1)^2=16$. Pangkat 2 melekat pada kurungnya, jadi $x-1$ kita anggap sebagai satu bilangan yang utuh. Bilangan yang kuadratnya 16 adalah 4 dan −4:</p>
+$$x-1=4\quad\text{atau}\quad x-1=-4$$$$x=5\quad\text{atau}\quad x=-3$$
+<p>Kita periksa keduanya. Untuk $x=5$ kita dapat $4^2=16$, dan untuk $x=-3$ kita dapat $(-4)^2=16$. Keduanya cocok.</p>
+
+<h2 id="s5"><span class="no">5</span>Merapikan persamaan ke bentuk umum</h2>
+
+<p>Persamaan kuadrat sering muncul dalam bentuk yang belum rapi, seperti ini:</p>
+$$(x+3)(x-1)=12$$
+<p>Tanda kuadratnya belum terlihat. Kita kalikan dulu kedua kurungnya. Setiap bagian di kurung pertama dikalikan dengan setiap bagian di kurung kedua:</p>
+$$x^2-x+3x-3=12$$$$x^2+2x-3=12$$
+<p>Kemudian kita pindahkan 12 ke ruas kiri:</p>
+$$x^2+2x-15=0$$
+<p>Sekarang nilai $a$, $b$, dan $c$ bisa dibaca, yaitu $a=1$, $b=2$, dan $c=-15$. Nilai ini baru boleh dibaca setelah ruas kanannya 0.</p>
+
+<h2 id="s6"><span class="no">6</span>Contoh soal, dari mudah ke sulit</h2>
+
+<div class="box contoh"><b>Contoh 1 · Mudah</b>
+Tentukan nilai $a$, $b$, dan $c$ dari $5x-2x^2+3=0$.
+<details><summary>Lihat penyelesaian</summary><div>
+Kita susun dulu mulai dari pangkat tertinggi:$$-2x^2+5x+3=0$$Jadi $a=-2$, $b=5$, dan $c=3$.
+</div></details></div>
+
+<div class="box contoh"><b>Contoh 2 · Mudah</b>
+Periksa apakah $x=4$ dan $x=3$ merupakan penyelesaian dari $x^2-x-12=0$.
+<details><summary>Lihat penyelesaian</summary><div>
+Kita masukkan satu per satu.<br>Untuk $x=4$ hasilnya $16-4-12=0$, jadi $x=4$ adalah penyelesaian.<br>Untuk $x=3$ hasilnya $9-3-12=-6$. Hasilnya bukan 0, jadi $x=3$ bukan penyelesaian.
+</div></details></div>
+
+<div class="box contoh"><b>Contoh 3 · Sedang</b>
+Selesaikan $2x^2-50=0$.
+<details><summary>Lihat penyelesaian</summary><div>
+Kita sisakan $x^2$ di ruas kiri:$$2x^2=50$$$$x^2=25$$Bilangan yang kuadratnya 25 adalah 5 dan −5. Jadi $x=5$ atau $x=-5$.
+</div></details></div>
+
+<div class="box contoh"><b>Contoh 4 · Sedang</b>
+Tulis $(x-1)(x+4)=6$ dalam bentuk umum.
+<details><summary>Lihat penyelesaian</summary><div>
+Kedua kurung kita kalikan:$$x^2+4x-x-4=6$$$$x^2+3x-4=6$$Kemudian 6 kita pindahkan ke ruas kiri:$$x^2+3x-10=0$$
+</div></details></div>
+
+<div class="box contoh"><b>Contoh 5 · Sedang</b>
+Selesaikan $(x+2)^2=49$.
+<details><summary>Lihat penyelesaian</summary><div>
+Isi kurungnya kita anggap satu bilangan. Bilangan yang kuadratnya 49 adalah 7 dan −7:$$x+2=7\quad\text{atau}\quad x+2=-7$$$$x=5\quad\text{atau}\quad x=-9$$
+</div></details></div>
+
+<div class="box contoh"><b>Contoh 6 · Sulit</b>
+Salah satu penyelesaian dari $x^2+px-18=0$ adalah $x=3$. Tentukan nilai $p$.
+<details><summary>Lihat penyelesaian</summary><div>
+Karena $x=3$ adalah penyelesaian, persamaan itu benar kalau $x$ diganti dengan 3:$$9+3p-18=0$$$$3p=9$$$$p=3$$Jadi persamaannya $x^2+3x-18=0$.
+</div></details></div>
+
+<div class="box contoh"><b>Contoh 7 · Sulit</b>
+Sebuah segitiga siku-siku mempunyai sisi miring 13 cm. Salah satu sisi tegaknya 7 cm lebih panjang dari sisi tegak yang lain. Tentukan panjang kedua sisi tegak itu.
+<details><summary>Lihat penyelesaian</summary><div>
+Kita beri nama $x$ pada sisi tegak yang pendek, sehingga sisi yang lain $x+7$. Dengan teorema Pythagoras:$$x^2+(x+7)^2=13^2$$$$x^2+x^2+14x+49=169$$$$2x^2+14x-120=0$$Semua bilangannya bisa dibagi 2:$$x^2+7x-60=0$$Kita coba beberapa bilangan positif. Untuk $x=4$ hasilnya $16+28-60=-16$, dan untuk $x=5$ hasilnya $25+35-60=0$. Jadi sisi tegaknya 5 cm dan 12 cm.
+</div></details></div>
+
+<h2 id="s7"><span class="no">7</span>Kesalahan yang sering terjadi</h2>
+
+<div class="box salah"><b>Jangan begini</b>
+<ul><li>Menyelesaikan $x^2=36$ dan hanya menulis $x=6$. Ini <b>belum lengkap</b>, karena $(-6)^2$ juga 36. Jawabannya $x=6$ atau $x=-6$.</li>
+<li>Menulis $b=1$ untuk persamaan $3x^2-x+4=0$. Ini <b>salah</b>. Tanda negatifnya ikut, jadi $b=-1$.</li>
+<li>Membaca $c=0$ dari $x^2+4x=5$. Ini <b>salah</b>, karena ruas kanannya belum 0. Setelah dirapikan menjadi $x^2+4x-5=0$, nilainya $c=-5$.</li>
+<li>Menulis $(x+7)^2$ sebagai $x^2+49$. Ini <b>salah</b>. Pangkatnya berlaku untuk seluruh kurung, jadi $(x+7)(x+7)=x^2+14x+49$.</li></ul></div>
+
+<h2 id="s8"><span class="no">8</span>Ringkasan</h2>
+
+<div class="box rumus"><b>Simpan ini</b>
+<ul><li>Bentuk umum persamaan kuadrat adalah $ax^2+bx+c=0$ dengan $a\ne0$.</li>
+<li>Penyelesaian, atau akar, adalah nilai $x$ yang membuat persamaannya benar.</li>
+<li>Kalau $k$ positif, $x^2=k$ berarti $x=\sqrt{k}$ atau $x=-\sqrt{k}$.</li>
+<li>Pada soal cerita, pilih penyelesaian yang sesuai dengan keadaannya.</li></ul></div>
+<div class="box tujuan"><b>Uji dirimu</b>
+Jelaskan kepada temanmu mengapa $x^2+9=0$ tidak mempunyai penyelesaian pada bilangan real, sedangkan $x^2-9=0$ mempunyai dua.</div>
+<h2 id="kuis"><span class="no">9</span>Kuis materi ini</h2>
+<p>Tujuh soal berikut adalah kuis asli dari materi ini. Pilih satu jawaban, lalu pembahasannya langsung muncul. Di dalam UMT Academy, setiap materi dan video punya kuis seperti ini.</p>
+<div class="kuis" id="kotakKuis"><noscript>Aktifkan JavaScript di browser untuk mengerjakan kuis.</noscript></div>
+
+<div class="cta"><b>Lanjutkan belajarmu di UMT Academy</b>
+<p>Kamu baru membaca satu materi. Di materi berikutnya, taman tadi diselesaikan dengan cara yang jauh lebih cepat, tanpa mencoba bilangan satu per satu.</p>
+<ul><li>Lebih dari 50 materi, masing-masing dengan kuisnya</li><li>Lebih dari 150 soal latihan dengan pembahasan</li><li>Video pembelajaran dan e-book</li><li>Progres belajar yang tersimpan</li></ul>
+<a class="beli" href="../join/">Mulai berlangganan</a>
+<small>Pilih durasi mulai dari 1 bulan. Sekali bayar, tidak diperpanjang otomatis.</small></div>
+
+</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
 <script>renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});</script>
-<div class="cta">Suka dengan gaya belajarnya? <a href="../join/">Beli akses</a> untuk membuka semua materi, video, dan latihan soal.</div>
+<script>
+(function(){
+function K(o){
+var u=o.u,s='',y=26,x0=o.kiri||34;
+o.r.forEach(function(r,i){var x=x0,h=r[0]*u;
+s+='<text x="'+(x0-10)+'" y="'+(y+h/2+5)+'" font-size="15" font-weight="600" fill="#6b5a85" text-anchor="end">'+r[1]+'</text>';
+o.c.forEach(function(c,j){var w=c[0]*u,t=o.t[i][j],k=t&&t[1]||'#f5f0ff';
+if(!i)s+='<text x="'+(x+w/2)+'" y="17" font-size="15" font-weight="600" fill="#6b5a85" text-anchor="middle">'+c[1]+'</text>';
+if(t)s+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+k+'" stroke="#6d28d9" stroke-width="2"'+(t[2]?' stroke-dasharray="6 4"':'')+'/><text x="'+(x+w/2)+'" y="'+(y+h/2+5)+'" font-size="15" font-weight="700" fill="#1d1530" text-anchor="middle">'+t[0]+'</text>';
+x+=w});y+=h});
+var W=x0+8+u*o.c.reduce(function(a,c){return a+c[0]},0);
+return {v:'0 0 '+W+' '+(y+8),s:s}}
+var $=function(i){return document.getElementById(i)};
+function m(n){return String(n).replace('-','−')}
+function kotak(i,o){var r=K(o);$(i).setAttribute('viewBox',r.v);$(i).innerHTML=r.s}
+kotak('g1',{u:36,c:[[5,'x'],[2,'2']],r:[[5,'x']],t:[[['x²'],['2x','#fef3c7']]]});
+$('g2').setAttribute('viewBox','0 0 340 92');
+$('g2').innerHTML='<line x1="14" y1="56" x2="326" y2="56" stroke="#a99bbd" stroke-width="2"/>'+[-3,-2,-1,0,1,2,3].map(function(n){var x=170+n*44,k=Math.abs(n)===3;return '<line x1="'+x+'" y1="50" x2="'+x+'" y2="62" stroke="#a99bbd" stroke-width="2"/>'+(k?'<circle cx="'+x+'" cy="56" r="6" fill="#6d28d9"/>':'')+'<text x="'+x+'" y="82" font-size="14" font-weight="600" fill="'+(k?'#6d28d9':'#6b5a85')+'" text-anchor="middle">'+m(n)+'</text>'}).join('')+'<path d="M38 42V32H168V42M172 42V32H302V42" fill="none" stroke="#b45309" stroke-width="1.5"/><text x="103" y="24" font-size="14" font-weight="600" fill="#b45309" text-anchor="middle">jarak 3</text><text x="237" y="24" font-size="14" font-weight="600" fill="#b45309" text-anchor="middle">jarak 3</text>';
+function gambar(){
+ var x=+$('gx').value,h=x*x+2*x-35;
+ $('tabel').innerHTML=[['x',x],['x²',x*x],['2x',2*x],['x² + 2x − 35',h]].map(function(a){return '<tr><th>'+a[0]+'</th><td>'+m(a[1])+'</td></tr>'}).join('');
+ $('hasil').innerHTML=h===0?'<b>x = '+m(x)+' adalah penyelesaian,</b> karena hasilnya 0.':'Hasilnya '+m(h)+', jadi x = '+m(x)+' bukan penyelesaian.';
+}
+$('gx').oninput=gambar;gambar();
+})();
+</script>
+<script>
+(function(){
+var Q=[{"t":1,"q":"Nilai $a$, $b$, dan $c$ dari persamaan $4x^2-x-9=0$ berturut-turut adalah ...","p":["$4$, $1$, dan $9$","$4$, $0$, dan $-9$","$4$, $-1$, dan $-9$","$4$, $-1$, dan $9$"],"k":2,"b":"Bilangan $a$ adalah pengali $x^2$, yaitu $4$. Pengali $x$ adalah $-1$, karena $-x$ sama dengan $-1\\times x$. Bilangan yang berdiri sendiri adalah $-9$. Tanda negatif selalu ikut dengan bilangannya."},{"t":1,"q":"Di antara persamaan berikut, yang merupakan persamaan kuadrat adalah ...","p":["$x^2-4x=1$","$2x+5=0$","$x^3-x^2=0$","$x(x+1)=x^2+6$"],"k":0,"b":"Persamaan $x^2-4x=1$ bisa dirapikan menjadi $x^2-4x-1=0$, dan pangkat tertingginya $2$. Persamaan $2x+5=0$ tidak memuat $x^2$, sedangkan pangkat tertinggi pada $x^3-x^2=0$ adalah $3$. Pada pilihan terakhir, $x^2+x=x^2+6$. Bagian $x^2$ di kedua ruas saling menghilangkan, sehingga tersisa $x=6$."},{"t":1,"q":"Penyelesaian dari $x^2=81$ adalah ...","p":["$x=9$ saja","$x=9$ atau $x=-9$","$x=40{,}5$","$x=-9$ saja"],"k":1,"b":"Kita mencari bilangan yang kuadratnya $81$. Karena $9\\times9=81$ dan $(-9)\\times(-9)=81$, keduanya memenuhi. Jadi $x=9$ atau $x=-9$."},{"t":2,"q":"Panjang sebuah kain $3$ meter lebih dari lebarnya, dan luasnya $40$ meter persegi. Kalau lebar kain itu $x$ meter, persamaan yang sesuai adalah ...","p":["$x^2+3x+40=0$","$x^2+3=40$","$2x+3=40$","$x^2+3x-40=0$"],"k":3,"b":"Lebarnya $x$ dan panjangnya $x+3$, jadi luasnya $x(x+3)=x^2+3x$. Luas ini sama dengan $40$, sehingga $x^2+3x=40$. Setelah $40$ dipindahkan ke ruas kiri, persamaannya menjadi $x^2+3x-40=0$. Kain dibagi dua. Bagian kiri adalah persegi dengan sisi $x$, dan bagian kanan berukuran $3$ kali $x$.","gb":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 196\" font-family=\"Poppins,Roboto,Arial,sans-serif\"><title>Persegi panjang dengan lebar x dan panjang x + 3, terdiri dari persegi seluas x² dan persegi panjang seluas 3x.</title><rect width=\"100%\" height=\"100%\" rx=\"12\" fill=\"#fff\"/><rect x=\"40\" y=\"44\" width=\"140\" height=\"140\" fill=\"#f5f0ff\" stroke=\"#6d28d9\" stroke-width=\"2\"/><rect x=\"180\" y=\"44\" width=\"84\" height=\"140\" fill=\"#fef3c7\" stroke=\"#6d28d9\" stroke-width=\"2\"/><text x=\"110\" y=\"119\" font-size=\"15\" font-weight=\"600\" fill=\"#1d1530\" text-anchor=\"middle\">x²</text><text x=\"222\" y=\"119\" font-size=\"15\" font-weight=\"600\" fill=\"#1d1530\" text-anchor=\"middle\">3x</text><text x=\"110\" y=\"34\" font-size=\"15\" font-weight=\"600\" fill=\"#6b5a85\" text-anchor=\"middle\">x</text><text x=\"222\" y=\"34\" font-size=\"15\" font-weight=\"600\" fill=\"#6b5a85\" text-anchor=\"middle\">3</text><text x=\"28\" y=\"119\" font-size=\"15\" font-weight=\"600\" fill=\"#6b5a85\" text-anchor=\"middle\">x</text><text x=\"152\" y=\"16\" font-size=\"15\" font-weight=\"600\" fill=\"#b45309\" text-anchor=\"middle\">panjang x + 3</text></svg>"},{"t":2,"q":"Penyelesaian dari $(x-3)^2=25$ adalah ...","p":["$x=8$ atau $x=-2$","$x=8$ atau $x=-8$","$x=2$ atau $x=-8$","$x=8$ saja"],"k":0,"b":"Pangkatnya melekat pada kurung, jadi $x-3$ kita anggap satu bilangan. Bilangan yang kuadratnya $25$ adalah $5$ dan $-5$. Dari $x-3=5$ kita dapat $x=8$. Dari $x-3=-5$ kita dapat $x=-2$. Pada garis bilangan, kedua jawaban itu berjarak $5$ dari bilangan $3$.","gb":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 104\" font-family=\"Poppins,Roboto,Arial,sans-serif\"><title>Garis bilangan. Dari 3, lima langkah ke kiri sampai di −2 dan lima langkah ke kanan sampai di 8.</title><rect width=\"100%\" height=\"100%\" rx=\"12\" fill=\"#fff\"/><line x1=\"12\" y1=\"66\" x2=\"348\" y2=\"66\" stroke=\"#a99bbd\" stroke-width=\"2.5\"/><line x1=\"30\" y1=\"61\" x2=\"30\" y2=\"71\" stroke=\"#a99bbd\" stroke-width=\"2.5\"/><line x1=\"55\" y1=\"61\" x2=\"55\" y2=\"71\" stroke=\"#a99bbd\" stroke-width=\"2.5\"/><line x1=\"80\" y1=\"61\" x2=\"80\" y2=\"71\" stroke=\"#a99bbd\" stroke-width=\"2.5\"/><line x1=\"105\" y1=\"61\" x2=\"105\" y2=\"71\" stroke=\"#a99bbd\" stroke-width=\"2.5\"/><line x1=\"130\" y1=\"61\" x2=\"130\" y2=\"71\" stroke=\"#a99bbd\" stroke-width=\"2.5\"/><line x1=\"155\" y1=\"61\" x2=\"155\" y2=\"71\" stroke=\"#a99bbd\" stroke-width=\"2.5\"/><line x1=\"180\" y1=\"61\" x2=\"180\" y2=\"71\" stroke=\"#a99bbd\" stroke-width=\"2.5\"/><line x1=\"205\" y1=\"61\" x2=\"205\" y2=\"71\" stroke=\"#a99bbd\" stroke-width=\"2.5\"/><line x1=\"230\" y1=\"61\" x2=\"230\" y2=\"71\" stroke=\"#a99bbd\" stroke-width=\"2.5\"/><line x1=\"255\" y1=\"61\" x2=\"255\" y2=\"71\" stroke=\"#a99bbd\" stroke-width=\"2.5\"/><line x1=\"280\" y1=\"61\" x2=\"280\" y2=\"71\" stroke=\"#a99bbd\" stroke-width=\"2.5\"/><line x1=\"305\" y1=\"61\" x2=\"305\" y2=\"71\" stroke=\"#a99bbd\" stroke-width=\"2.5\"/><line x1=\"330\" y1=\"61\" x2=\"330\" y2=\"71\" stroke=\"#a99bbd\" stroke-width=\"2.5\"/><line x1=\"180\" y1=\"40\" x2=\"58\" y2=\"40\" stroke=\"#b45309\" stroke-width=\"2.5\"/><path d=\"M66 35L58 40L66 45\" fill=\"none\" stroke=\"#b45309\" stroke-width=\"2.5\"/><line x1=\"180\" y1=\"40\" x2=\"302\" y2=\"40\" stroke=\"#b45309\" stroke-width=\"2.5\"/><path d=\"M294 35L302 40L294 45\" fill=\"none\" stroke=\"#b45309\" stroke-width=\"2.5\"/><text x=\"117.5\" y=\"28\" font-size=\"15\" font-weight=\"600\" fill=\"#b45309\" text-anchor=\"middle\">5</text><text x=\"242.5\" y=\"28\" font-size=\"15\" font-weight=\"600\" fill=\"#b45309\" text-anchor=\"middle\">5</text><circle cx=\"55\" cy=\"66\" r=\"6\" fill=\"#15803d\"/><text x=\"55\" y=\"94\" font-size=\"15\" font-weight=\"600\" fill=\"#15803d\" text-anchor=\"middle\">−2</text><circle cx=\"180\" cy=\"66\" r=\"6\" fill=\"#6d28d9\"/><text x=\"180\" y=\"94\" font-size=\"15\" font-weight=\"600\" fill=\"#6d28d9\" text-anchor=\"middle\">3</text><circle cx=\"305\" cy=\"66\" r=\"6\" fill=\"#15803d\"/><text x=\"305\" y=\"94\" font-size=\"15\" font-weight=\"600\" fill=\"#15803d\" text-anchor=\"middle\">8</text></svg>"},{"t":3,"q":"Salah satu penyelesaian dari $2x^2+kx-12=0$ adalah $x=4$. Nilai $k$ adalah ...","p":["$5$","$-11$","$-5$","$1$"],"k":2,"b":"Karena $x=4$ adalah penyelesaian, persamaannya benar kalau $x$ diganti dengan $4$. Kita dapat $2\\times16+4k-12=0$, atau $20+4k=0$. Jadi $4k=-20$ dan $k=-5$."},{"t":3,"q":"Sebuah foto berukuran $10$ cm kali $8$ cm diberi bingkai yang lebarnya $x$ cm di setiap sisi, seperti pada gambar. Luas foto beserta bingkainya $120$ cm². Persamaan yang sesuai adalah ...","p":["$x^2+18x-40=0$","$x^2+9x-10=0$","$x^2+9x+20=0$","$x^2+9x-40=0$"],"k":1,"b":"Bingkai ada di kedua sisi, jadi panjang seluruhnya $10+2x$ dan lebar seluruhnya $8+2x$. Luasnya $(10+2x)(8+2x)=120$. Kalau dikalikan, hasilnya $80+36x+4x^2=120$, atau $4x^2+36x-40=0$. Semua bilangannya dibagi $4$, sehingga menjadi $x^2+9x-10=0$. Pilihan $x^2+18x-40=0$ didapat kalau bingkainya hanya dihitung di satu sisi. Pada gambar, $x$ dihitung dua kali pada panjangnya dan dua kali pada lebarnya.","g":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 352 298\" font-family=\"Poppins,Roboto,Arial,sans-serif\"><title>Foto berukuran 10 cm kali 8 cm dikelilingi bingkai yang lebarnya x di setiap sisi.</title><rect width=\"100%\" height=\"100%\" rx=\"12\" fill=\"#fff\"/><rect x=\"14\" y=\"14\" width=\"324\" height=\"270\" fill=\"#fef3c7\" stroke=\"#6d28d9\" stroke-width=\"2\"/><rect x=\"41\" y=\"41\" width=\"270\" height=\"216\" fill=\"#f5f0ff\" stroke=\"#6d28d9\" stroke-width=\"2\"/><text x=\"176\" y=\"154\" font-size=\"15\" font-weight=\"600\" fill=\"#1d1530\" text-anchor=\"middle\">foto</text><text x=\"176\" y=\"61\" font-size=\"15\" font-weight=\"600\" fill=\"#6b5a85\" text-anchor=\"middle\">10 cm</text><text x=\"49\" y=\"154\" font-size=\"15\" font-weight=\"600\" fill=\"#6b5a85\" text-anchor=\"start\">8 cm</text><text x=\"176\" y=\"32.5\" font-size=\"15\" font-weight=\"600\" fill=\"#1d1530\" text-anchor=\"middle\">bingkai</text><line x1=\"14\" y1=\"230\" x2=\"41\" y2=\"230\" stroke=\"#b45309\" stroke-width=\"2.5\"/><text x=\"27.5\" y=\"223\" font-size=\"15\" font-weight=\"600\" fill=\"#b45309\" text-anchor=\"middle\">x</text><line x1=\"289.4\" y1=\"14\" x2=\"289.4\" y2=\"41\" stroke=\"#b45309\" stroke-width=\"2.5\"/><text x=\"299.4\" y=\"32.5\" font-size=\"15\" font-weight=\"600\" fill=\"#b45309\" text-anchor=\"start\">x</text></svg>","gb":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 344 266\" font-family=\"Poppins,Roboto,Arial,sans-serif\"><title>Foto 10 kali 8 dengan bingkai selebar x. Ukuran luarnya 10 + 2x dan 8 + 2x.</title><rect width=\"100%\" height=\"100%\" rx=\"12\" fill=\"#fff\"/><rect x=\"74\" y=\"36\" width=\"256\" height=\"216\" fill=\"#fef3c7\" stroke=\"#6d28d9\" stroke-width=\"2\"/><rect x=\"102\" y=\"64\" width=\"200\" height=\"160\" fill=\"#dbeafe\" stroke=\"#6d28d9\" stroke-width=\"2\"/><text x=\"202\" y=\"149\" font-size=\"15\" font-weight=\"600\" fill=\"#1d1530\" text-anchor=\"middle\">foto</text><text x=\"202\" y=\"24\" font-size=\"15\" font-weight=\"600\" fill=\"#b45309\" text-anchor=\"middle\">10 + 2x</text><text x=\"66\" y=\"149\" font-size=\"15\" font-weight=\"600\" fill=\"#b45309\" text-anchor=\"end\">8 + 2x</text><text x=\"202\" y=\"84\" font-size=\"15\" font-weight=\"600\" fill=\"#6b5a85\" text-anchor=\"middle\">10</text><text x=\"110\" y=\"149\" font-size=\"15\" font-weight=\"600\" fill=\"#6b5a85\" text-anchor=\"start\">8</text><line x1=\"74\" y1=\"210\" x2=\"102\" y2=\"210\" stroke=\"#b45309\" stroke-width=\"2.5\"/><text x=\"88\" y=\"204\" font-size=\"15\" font-weight=\"600\" fill=\"#b45309\" text-anchor=\"middle\">x</text><line x1=\"288\" y1=\"36\" x2=\"288\" y2=\"64\" stroke=\"#b45309\" stroke-width=\"2.5\"/><text x=\"280\" y=\"55\" font-size=\"15\" font-weight=\"600\" fill=\"#b45309\" text-anchor=\"end\">x</text></svg>"}];
+var T={1:'Mudah',2:'Sedang',3:'Sulit'},H='ABCD',J=[],i=0,w=document.getElementById('kotakKuis');
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function rumus(e){if(window.renderMathInElement)renderMathInElement(e,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});return e}
+function gambar(s){var d=el('div','gb');d.innerHTML=s;var v=d.firstChild;v.setAttribute('role','img');v.setAttribute('aria-label',v.querySelector('title').textContent);return d}
+function benar(n){return J[n]===Q[n].k}
+function belum(){for(var n=0;n<Q.length;n++)if(J[n]==null)return n;return Q.length}
+function tombol(t,f,c){var b=el('button',c||'',t);b.type='button';b.onclick=f;return b}
+function pindah(n){i=n;tampil();w.scrollIntoView({block:'start'})}
+function nomor(){var d=el('div','nomor');Q.forEach(function(_,n){var s=J[n]==null?'':benar(n)?'benar':'salah',b=tombol(n+1,function(){pindah(n)},s+(n===i?' kini':''));
+ b.setAttribute('aria-label','Soal '+(n+1)+(s?', '+s:', belum dijawab'));if(n===i)b.setAttribute('aria-current','step');d.append(b)});return d}
+function ajak(j,p,t){var d=el('div','ajak'),k=el('div'),a=el('a','beli',t);a.href='../join/';k.append(el('b','',j),el('p','',p));d.append(k,a);return d}
+function bahas(){var s=Q[i],ok=benar(i),d=el('div','bahas'+(ok?'':' no'));d.setAttribute('role','status');
+ d.append(el('b','',ok?'Benar!':'Kurang tepat. Jawaban yang benar: '+H[s.k]),el('p','',s.b));if(s.gb)d.append(gambar(s.gb));return d}
+function tampil(){
+ if(i>=Q.length)return hasil();
+ var s=Q[i],jw=J[i],o=el('div','opsi');
+ w.replaceChildren(nomor(),el('div','ket','Soal '+(i+1)+' dari '+Q.length+' · '+T[s.t]),el('div','tanya',s.q));
+ if(s.g)w.append(gambar(s.g));
+ s.p.forEach(function(p,n){var b=tombol('',function(){J[i]=n;tampil();var l=w.querySelector('.tombol button');if(l)l.focus({preventScroll:true})},jw==null?'':n===s.k?'benar':n===jw?'salah':'');
+  b.disabled=jw!=null;b.append(el('i','',H[n]),el('span','',p));o.append(b)});
+ w.append(o);
+ if(jw!=null){w.append(bahas());var n=belum(),t=el('div','tombol');t.append(tombol(n===Q.length?'Lihat hasil':'Lanjut ke soal '+(n+1),function(){pindah(n)}));w.append(t);
+  if(i===3)w.append(ajak('Pembahasannya membantu?','Di dalam UMT Academy, semua kuis dan latihan soal punya pembahasan seperti ini.','Berlangganan'))}
+ rumus(w)}
+function hasil(){var n=Q.filter(function(_,k){return benar(k)}).length,t=el('div','tombol');
+ t.append(tombol('Ulangi kuis',function(){J=[];pindah(0)},'sepi'));
+ w.replaceChildren(nomor(),el('p','skor',n+' dari '+Q.length+' benar'),el('p','ket','Tekan nomor soal untuk melihat lagi pembahasannya.'),t,
+  n===Q.length?ajak('Hebat, semuanya benar!','Kamu siap untuk materi berikutnya: menyelesaikan persamaan kuadrat dengan pemfaktoran. Buka dengan berlangganan.','Lanjut ke materi 2')
+  :ajak(n>=4?'Kamu sudah di jalur yang benar':'Tidak apa-apa, ini baru awal','Yang belum tepat bisa dikuatkan dengan materi berikutnya dan latihan soal bertingkat, dari mudah sampai sulit.','Berlangganan sekarang'));
+ w.children[2].style.textAlign='center'}
+tampil();
+})();
+</script>
 </body></html>
