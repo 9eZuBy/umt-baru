@@ -227,7 +227,7 @@ async function halBeranda() {
 
   // Angka jawaban dan kuis menyusul supaya halaman langsung tampil.
   try {
-    const [j, bank, peta] = await Promise.all([db.from('jawaban').select('soal_id,benar'), db.from('soal').select('id').is('konten_id', null), muatKuis()]);
+    const [j, bank, peta] = await Promise.all([ambilSemua(() => db.from('jawaban').select('soal_id,benar').order('soal_id')), db.from('soal').select('id').is('konten_id', null), muatKuis()]);
     if (j.error || bank.error) throw j.error || bank.error;
     const jawab = j.data || [], benar = new Set(jawab.filter(r => r.benar).map(r => r.soal_id)), dijawab = new Set(jawab.map(r => r.soal_id));
     bJawab.textContent = jawab.length;
@@ -896,7 +896,7 @@ async function halLatihan() {
   ganti(h('h1', {}, 'Latihan soal'), h('p', { class: 'redup' }, 'Memuat soal…'));
   const [a, b] = await Promise.all([
     db.from('soal').select('id,topik,kesulitan,pertanyaan,pilihan,gambar').is('konten_id', null),
-    db.from('jawaban').select('soal_id,benar,dijawab')
+    ambilSemua(() => db.from('jawaban').select('soal_id,benar,dijawab').order('soal_id'))
   ]);
   if (a.error) { ganti(h('h1', {}, 'Latihan soal'), h('p', { class: 'err' }, 'Soal tidak bisa dimuat. Coba muat ulang halaman.')); return; }
   S.soal = a.data || [];
@@ -989,10 +989,20 @@ async function kuisSelesai(id) {
     return !error && new Set((data || []).map(r => r.soal_id)).size >= ids.length;
   } catch (e) { return false; }
 }
+// Supabase mengirim paling banyak 1.000 baris sekali minta, jadi daftar panjang diambil bertahap. Kueri harus punya urutan tetap.
+async function ambilSemua(kueri) {
+  const data = [];
+  for (;;) {
+    const r = await kueri().range(data.length, data.length + 999);
+    if (r.error) return { data: null, error: r.error };
+    data.push(...r.data);
+    if (r.data.length < 1000) return { data, error: null };
+  }
+}
 S.kuisP = null;
 function muatKuis() {
   if (!S.kuisP) S.kuisP = (async () => {
-    const a = await db.from('soal').select('id,konten_id').not('konten_id', 'is', null);
+    const a = await ambilSemua(() => db.from('soal').select('id,konten_id').not('konten_id', 'is', null).order('id'));
     if (a.error) { S.kuisP = null; return new Map(); }
     const m = new Map();
     (a.data || []).forEach(r => { if (!m.has(r.konten_id)) m.set(r.konten_id, []); m.get(r.konten_id).push(r.id); });
