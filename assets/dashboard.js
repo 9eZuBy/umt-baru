@@ -412,10 +412,43 @@ function kartuBuku(k) {
 
 // ---------- Materi: kartu seri per kategori -> halaman seri (hero, progres, kartu berurutan) -> baca layar penuh ----------
 const hashSeri = (nama) => '#seri/' + encodeURIComponent(nama);
+// Penjelasan singkat isi bab, tampil saat kartu bab dibuka. Kuncinya nama kategori (huruf kecil); bab tanpa penjelasan tetap menampilkan daftar materinya.
+const RINGKAS_BAB = {
+  'eksponen': 'Bab ini membahas perkalian berulang yang ditulis sebagai pangkat, sifat-sifatnya, bentuk akar, serta persamaan dan pertidaksamaan yang memuat pangkat.',
+  'logaritma': 'Bab ini membahas cara mencari pangkat yang belum diketahui, sifat-sifat logaritma, serta persamaan, pertidaksamaan, dan penerapannya.',
+  'persamaan dan fungsi kuadrat': 'Bab ini membahas cara menyelesaikan persamaan kuadrat, hubungan antara akar-akarnya, serta grafik parabola dan penerapannya.',
+  'sistem persamaan': 'Bab ini membahas cara mencari nilai beberapa variabel yang memenuhi dua persamaan atau lebih sekaligus.',
+  'pertidaksamaan dan nilai mutlak': 'Bab ini membahas cara mencari semua nilai yang memenuhi sebuah pertidaksamaan, serta arti nilai mutlak sebagai jarak.',
+  'program linear': 'Bab ini membahas cara mencari hasil terbesar atau terkecil ketika pilihan kita dibatasi oleh beberapa syarat.',
+  'fungsi': 'Bab ini membahas aturan yang memasangkan setiap masukan dengan tepat satu hasil, lalu cara menggabungkan dan membalik aturan itu.',
+  'polinomial': 'Bab ini membahas suku banyak, mulai dari operasi dan pembagiannya sampai cara mencari faktor dan akarnya.',
+  'notasi sigma': 'Bab ini membahas cara menulis penjumlahan yang panjang secara ringkas, beserta sifat-sifat yang memudahkan perhitungannya.',
+  'barisan dan deret': 'Bab ini membahas pola bilangan, cara mencari suku tertentu, dan cara menjumlahkan banyak suku sekaligus.',
+  'induksi matematika': 'Bab ini membahas cara membuktikan bahwa sebuah pernyataan berlaku untuk semua bilangan asli.',
+  'matriks': 'Bab ini membahas susunan bilangan dalam baris dan kolom, operasinya, serta penggunaannya untuk menyelesaikan sistem persamaan.',
+  'logika matematika': 'Bab ini membahas cara menentukan benar atau salahnya sebuah pernyataan dan cara menarik kesimpulan yang sah.',
+  'trigonometri': 'Bab ini membahas hubungan antara sudut dan panjang sisi segitiga, lalu memperluasnya ke semua sudut, grafik, dan persamaan.',
+  'vektor': 'Bab ini membahas besaran yang mempunyai panjang dan arah, operasinya, serta cara mencari sudut dan proyeksi.',
+  'transformasi geometri': 'Bab ini membahas cara memindahkan, mencerminkan, memutar, dan mengubah ukuran bangun pada bidang koordinat.',
+  'lingkaran': 'Bab ini membahas sifat-sifat lingkaran, persamaannya pada bidang koordinat, dan garis yang menyinggungnya.',
+  'irisan kerucut': 'Bab ini membahas parabola, elips, dan hiperbola, yaitu kurva yang muncul ketika sebuah kerucut dipotong oleh bidang datar.',
+  'dimensi tiga': 'Bab ini membahas kedudukan titik, garis, dan bidang di dalam ruang, serta cara menghitung jarak dan sudutnya.',
+  'limit': 'Bab ini membahas nilai yang didekati sebuah fungsi, cara menghitungnya dalam berbagai bentuk, dan arti fungsi yang kontinu.',
+};
+const bukaBab = new Set();   // bab yang sedang dibuka, supaya tetap terbuka saat kembali ke halaman ini
 function kartuSeri(nama, arr, sel) {
-  const lanjut = arr.find(k => !(S.progres.get(k.id) || {}).selesai);
+  const sudah = (k) => !!(S.progres.get(k.id) || {}).selesai;
+  const lanjut = arr.find(k => !sudah(k));
   const g = typeof gambarBab === 'function' ? gambarBab(nama) : null;   // gambar khas bab; tanpa itu dipakai ikon buku
-  return h('button', { class: 'item playlist-kepala seri-kepala', onclick: () => { S.scroll.materi = scrollY; location.hash = hashSeri(nama).slice(1); } },
+  const ringkas = RINGKAS_BAB[nama.toLowerCase()];
+  const buka = bukaBab.has(nama);
+  const isi = h('div', { class: 'bab-isi', hidden: !buka },
+    ringkas ? h('p', {}, ringkas) : null,
+    h('b', { class: 'bab-sub' }, 'Isi bab ini'),
+    h('ol', { class: 'bab-daftar' }, arr.map((k, i) => h('li', { class: sudah(k) ? 'tuntas' : '' },
+      h('span', { class: 'bab-no', 'aria-hidden': 'true' }, sudah(k) ? '✓' : String(i + 1)), h('span', {}, k.judul)))),
+    h('button', { class: 'btn emas bab-buka', onclick: () => { S.scroll.materi = scrollY; location.hash = hashSeri(nama).slice(1); } }, 'Buka materi'));
+  const kepala = h('button', { class: 'item playlist-kepala seri-kepala', 'aria-expanded': String(buka) },
     h('span', { class: 'tumpuk' + (arr.length > 2 ? ' t3' : arr.length > 1 ? ' t2' : '') + (g ? ' bab' : ''), style: g ? '--b1:' + g.warna[0] + ';--b2:' + g.warna[1] : '' },
       h('span', { class: 'lapis l2' }), h('span', { class: 'lapis l1' }),
       h('span', { class: 'thumb thumb-materi' }, g ? h('img', { src: g.src, alt: '', draggable: 'false' }) : ikonGaris('materi'), h('span', { class: 'jml' }, ikonGaris('daftar'), String(arr.length)))),
@@ -423,7 +456,14 @@ function kartuSeri(nama, arr, sel) {
       h('small', {}, arr.length + ' materi · ' + sel + '/' + arr.length + ' selesai'),
       h('span', { class: 'mini-bar' }, h('i', { style: 'width:' + Math.round(sel / arr.length * 100) + '%' })),
       h('span', { class: 'lencana-baris' }, sel === arr.length ? h('span', { class: 'badge ok' }, 'Selesai') : sel ? h('span', { class: 'badge buka' }, 'Lanjut: materi ' + (arr.indexOf(lanjut) + 1)) : null)),
-    h('span', { class: 'panah chev-kanan', 'aria-hidden': 'true' }));
+    h('span', { class: 'panah', 'aria-hidden': 'true' }));
+  const kartu = h('div', { class: 'bab-kartu' + (buka ? ' terbuka' : '') }, kepala, isi);
+  kepala.classList.toggle('terbuka', buka);
+  kepala.onclick = () => {
+    const b = isi.hidden; isi.hidden = !b; kartu.classList.toggle('terbuka', b); kepala.classList.toggle('terbuka', b);
+    kepala.setAttribute('aria-expanded', String(b)); b ? bukaBab.add(nama) : bukaBab.delete(nama);
+  };
+  return kartu;
 }
 
 function halSeri(nama) {

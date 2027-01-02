@@ -749,7 +749,21 @@ dialog.selesai-pop{background:linear-gradient(160deg,rgba(124,58,237,.18),transp
 .tumpuk.bab .l1{filter:brightness(.8)}
 .tumpuk.bab .l2{filter:brightness(.58)}
 .tumpuk.bab .jml{display:none} /* jumlah materi sudah tertulis di samping, jadi gambar tidak perlu tertutup */
-.seri-kepala+.seri-kepala{margin-top:14px} /* beri jarak antarkartu bab */
+/* Kartu bab: kepala bisa ditekan, isinya terbuka ke bawah di kartu yang sama */
+.bab-kartu{background:var(--s1);border:1px solid var(--line);border-radius:20px;overflow:hidden;transition:border-color .2s}
+.bab-kartu+.bab-kartu{margin-top:14px}
+.bab-kartu:hover,.bab-kartu.terbuka{border-color:var(--ungu2)}
+.bab-kartu>.seri-kepala{width:100%;margin:0;background:none;border:0;border-radius:20px}
+.bab-kartu>.seri-kepala:focus-visible{outline:2px solid var(--lilac);outline-offset:-3px}
+.bab-isi{padding:16px 20px 20px;border-top:1px solid var(--line)}
+.bab-isi[hidden]{display:none}
+.bab-isi p{margin:0 0 14px;color:var(--redup);font-size:.94rem;line-height:1.6;max-width:72ch}
+.bab-sub{display:block;font-size:.9rem;margin-bottom:10px}
+.bab-daftar{list-style:none;margin:0 0 18px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:8px 20px}
+.bab-daftar li{display:flex;align-items:flex-start;gap:10px;font-size:.92rem;line-height:24px}
+.bab-no{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:.76rem;font-weight:600;background:var(--s2);color:var(--lilac)}
+.bab-daftar .tuntas .bab-no{background:rgba(74,222,128,.14);color:var(--ok)}
+@media(max-width:640px){.bab-kartu,.bab-kartu>.seri-kepala{border-radius:18px}.bab-isi{padding:14px 14px 16px}.bab-isi p,.bab-daftar li{font-size:.88rem}.bab-buka{width:100%}}
 
 /* hasil pencarian materi */
 .cari-daftar{display:grid;gap:12px}
