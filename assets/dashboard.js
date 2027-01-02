@@ -434,6 +434,11 @@ const RINGKAS_BAB = {
   'irisan kerucut': 'Bab ini membahas parabola, elips, dan hiperbola, yaitu kurva yang muncul ketika sebuah kerucut dipotong oleh bidang datar.',
   'dimensi tiga': 'Bab ini membahas kedudukan titik, garis, dan bidang di dalam ruang, serta cara menghitung jarak dan sudutnya.',
   'limit': 'Bab ini membahas nilai yang didekati sebuah fungsi, cara menghitungnya dalam berbagai bentuk, dan arti fungsi yang kontinu.',
+  'turunan': 'Bab ini membahas laju perubahan sebuah fungsi, aturan untuk menghitungnya, serta penggunaannya pada garis singgung, grafik, dan nilai terbesar atau terkecil.',
+  'integral': 'Bab ini membahas kebalikan dari turunan, cara menghitungnya, serta penggunaannya untuk mencari luas daerah dan volume benda putar.',
+  'statistika': 'Bab ini membahas cara menyajikan data, mencari nilai yang mewakilinya, mengukur penyebarannya, dan melihat hubungan antara dua data.',
+  'kaidah pencacahan': 'Bab ini membahas cara menghitung banyak kemungkinan tanpa menuliskan semuanya, termasuk permutasi dan kombinasi.',
+  'peluang': 'Bab ini membahas cara mengukur besarnya kemungkinan suatu kejadian, sampai distribusi binomial dan distribusi normal.',
 };
 const bukaBab = new Set();   // bab yang sedang dibuka, supaya tetap terbuka saat kembali ke halaman ini
 function kartuSeri(nama, arr, sel) {
