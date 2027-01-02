@@ -951,14 +951,19 @@ async function halLatihan() {
   daftarLatihan();
 }
 
+// Urutan topik latihan mengikuti urutan bab di tab Materi. [pola nama topik, kata lain yang juga ditemukan kotak cari]
+const URUT_LATIHAN = [[/aljabar/i, 'bentuk aljabar faktor'], [/eksponen/i, 'pangkat'], [/logaritma/i, 'log'], [/kuadrat/i, 'parabola'], [/sistem persamaan/i, 'spldv spltv'], [/pertidaksamaan|nilai mutlak/i, ''], [/program linear/i, 'optimum'], [/^fungsi$/i, 'invers komposisi'], [/polinom|suku banyak/i, 'suku banyak'], [/sigma/i, ''], [/barisan|deret/i, 'aritmetika geometri'], [/induksi/i, ''], [/matriks/i, 'determinan'], [/logika/i, ''], [/trigonometri/i, 'sinus cosinus tangen'], [/vektor/i, ''], [/transformasi/i, 'translasi refleksi rotasi dilatasi'], [/lingkaran/i, ''], [/kerucut/i, 'elips hiperbola parabola'], [/dimensi|ruang/i, ''], [/kalkulus/i, 'limit turunan integral'], [/limit/i, ''], [/turunan/i, ''], [/integral/i, ''], [/statistik/i, 'rata-rata median modus'], [/pencacahan/i, 'permutasi kombinasi'], [/peluang/i, 'permutasi kombinasi']];
+const urutLatihan = (t) => { const i = URUT_LATIHAN.findIndex(r => r[0].test(t)); return i < 0 ? URUT_LATIHAN.length : i; };
+
 function daftarLatihan() {
   S.tkt = S.tkt || {};
   const NAMA = { 1: 'Mudah', 2: 'Sedang', 3: 'Sulit' };
-  const topikAda = [...new Set(S.soal.map(s => s.topik))].sort((x, y) => String(x).localeCompare(String(y), 'id'));
+  const topikAda = [...new Set(S.soal.map(s => s.topik))].sort((x, y) => urutLatihan(x) - urutLatihan(y) || String(x).localeCompare(String(y), 'id'));
   const totalBenar = S.soal.filter(s => statusSoal(s.id) === 'benar').length;
   // Lambang khas tiap topik
   const ikon = (t) => { const x = String(t).toLowerCase(); return [['trigon', 'sin'], ['aljabar', 'x²'], ['kalkulus', '∫'], ['logika', 'p⇒q'], ['geometri', '△'], ['statistik', 'x̄'], ['peluang', 'P(A)'], ['matriks', '[ ]'], ['bilangan', '123']].find(r => x.includes(r[0])); };
   const kartu = (topik) => {
+    const gb = typeof gambarBab === 'function' ? gambarBab(topik) : null;   // gambar bab yang sama dengan tab Materi
     const semua = S.soal.filter(s => s.topik === topik);
     const wadah = h('div', { class: 'kartu lat-topik' });
     const gambar = () => {
@@ -980,7 +985,7 @@ function daftarLatihan() {
         : [h('button', { class: 'btn kecil', onclick: () => jalankan(acak(set), judul) }, 'Mulai latihan')];
       wadah.replaceChildren(...[
         h('div', { class: 'lat-kepala' },
-          h('div', { class: 'lat-ikon', 'aria-hidden': 'true' }, (ikon(topik) || [])[1] || ikonGaris('latihan')),
+          h('div', { class: 'lat-ikon', 'aria-hidden': 'true', style: gb ? '--b1:' + gb.warna[0] + ';--b2:' + gb.warna[1] : '' }, gb ? h('img', { src: gb.src, alt: '', draggable: 'false' }) : (ikon(topik) || [])[1] || ikonGaris('latihan')),
           h('div', { class: 'lat-judul' }, h('h3', {}, topik),
             h('div', { class: 'meta' }, (set.length && benar === set.length ? '✓ Selesai · ' : '') + set.length + ' soal' + (salah ? ' · ' + salah + ' salah' : '') + (sudahAda && baru ? ' · ' + baru + ' belum' : ''))),
           h('div', { class: 'cincin', style: '--p:' + persen, title: benar + ' dari ' + set.length + ' benar' }, h('span', {}, persen + '%'))),
@@ -992,11 +997,22 @@ function daftarLatihan() {
     gambar();
     return wadah;
   };
+  const semuaKartu = topikAda.map(t => [(t + ' ' + ((URUT_LATIHAN[urutLatihan(t)] || [])[1] || '')).toLowerCase(), kartu(t)]);
+  const grid = h('div', { class: 'lat-grid' });
+  const cari = h('input', { type: 'search', placeholder: 'Cari topik…', 'aria-label': 'Cari topik latihan', value: S.cariLatihan || '' });
+  const saring = () => {
+    S.cariLatihan = cari.value;
+    const kata = cari.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const cocok = semuaKartu.filter(([teks]) => kata.every(x => teks.includes(x))).map(x => x[1]);
+    grid.replaceChildren(...(cocok.length ? cocok : [h('p', { class: 'redup' }, 'Tidak ada topik yang cocok.')]));
+  };
+  cari.addEventListener('input', saring); saring();
   const bar = h('i'); setTimeout(() => bar.style.width = (S.soal.length ? Math.round(totalBenar / S.soal.length * 100) : 0) + '%', 50);
   ganti(h('h1', {}, 'Latihan soal'),
     h('p', { class: 'redup' }, S.soal.length ? totalBenar + ' dari ' + S.soal.length + ' soal sudah kamu jawab benar. Hasil terakhir tiap soal disimpan.' : 'Belum ada soal.'),
     S.soal.length ? h('div', { class: 'bar lat-total' }, bar) : null,
-    S.soal.length ? h('div', { class: 'lat-grid' }, ...topikAda.map(kartu)) : null);
+    S.soal.length ? h('div', { class: 'alat' }, cari) : null,
+    S.soal.length ? grid : null);
 }
 
 // ---- Kuis per materi / video: soal khusus dari isi konten (soal.konten_id), terpisah dari bank Latihan ----

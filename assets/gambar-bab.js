@@ -9,6 +9,8 @@ const titikBab = (kelas, r, ...xy) => xy.map(([x, y]) => `<circle class="${kelas
 const garisBab = (kelas, d) => `<path class="${kelas}" d="${d}"/>`;
 const teksBab = (x, y, besar, isi, kelas) => `<text class="${kelas || 'P'}" x="${x}" y="${y}" font-size="${besar}">${isi}</text>`;
 const GAMBAR_BAB = [
+  [/aljabar/i, 'nila', () => '<rect class="R" x="30" y="20" width="44" height="44" rx="6"/><rect class="p" x="30" y="20" width="44" height="44" rx="6"/><rect class="E" x="82" y="20" width="15" height="44" rx="4"/><rect class="P" x="105" y="20" width="15" height="15" rx="4"/>' + teksBab(52, 50, 22, 'x²', 'P miring')],
+  [/kalkulus/i, 'langit', () => garisBab('R', 'M46 68V46C64 20 88 24 108 34V68z') + garisBab('r', 'M30 10V76M20 68H134') + garisBab('p', 'M34 60C54 14 84 20 126 40') + garisBab('e', 'M46 68V45M108 68V33')],
   [/eksponen/i, 'ungu', () => garisBab('r', 'M22 72H128') + garisBab('P', 'M28 72v-6h13v6zM49 72V60h13v12zM70 72V48h13v24zM91 72V26h13v46z') + garisBab('e', 'M26 60C62 56 88 42 104 12M96 16l8-4 3 9')],
   [/logaritma/i, 'biru', () => garisBab('r', 'M34 10V76M22 60H132') + garisBab('e', 'M40 76C44 44 66 30 128 22') + titikBab('P', 3.5, [47, 54.7], [80, 31.9]) + garisBab('d', 'M80 32V60') + teksBab(104, 52, 20, 'log')],
   [/kuadrat/i, 'magenta', () => garisBab('r', 'M18 66H134') + garisBab('d', 'M74 8V74') + garisBab('p', 'M42 12C54 74 94 74 106 12') + titikBab('E', 5, [74, 58.5])],

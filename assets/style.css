@@ -768,3 +768,8 @@ dialog.selesai-pop{background:linear-gradient(160deg,rgba(124,58,237,.18),transp
 /* hasil pencarian materi */
 .cari-daftar{display:grid;gap:12px}
 .km-bab{display:block;color:var(--lilac);font-size:.82rem;margin-top:2px}
+/* Latihan: gambar bab, sama dengan tab Materi */
+.lat-ikon:has(img){width:96px;height:54px;overflow:hidden;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:linear-gradient(135deg,var(--b1),var(--b2))}
+.lat-ikon img{width:100%;height:100%;object-fit:cover;display:block}
+.lat-grid{margin-top:16px}
+@media(max-width:640px){.lat-ikon:has(img){width:84px;height:48px}.lat-kepala{gap:12px}}
